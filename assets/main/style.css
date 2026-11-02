@@ -947,6 +947,11 @@ body {
   filter: none;
 }
 
+.taskbar.appearance-solid.tools-mode #startMenuBtn img,
+.taskbar.appearance-gradient.tools-mode #startMenuBtn img {
+  filter: invert(1) !important;
+}
+
 .taskbar.tools-mode-enter::after,
 .taskbar.tools-mode-exit::after {
   content: "";
