@@ -3,6 +3,61 @@ const DEFAULT_NEBULI_MODE = 'os';
 const SCREEN_CLOAKING_FULLSCREEN_KEY = 'nebuli-screen-cloaking-fullscreen';
 const SCREEN_CLOAKING_SHORTCUT_KEY = 'nebuli-screen-cloaking-shortcut';
 const DEFAULT_SCREEN_CLOAKING_SHORTCUT = '`';
+const HIDE_HOME_STATUS_KEY = 'nebuli-hide-home-status';
+const HOME_STATUS_KEYS = {
+  text: 'nebuli-home-status-text-visible',
+  time: 'nebuli-home-status-time-visible',
+  battery: 'nebuli-home-status-battery-visible'
+};
+const PRO_LICENSE_HASHES = new Set([
+  'e74aee44047586331774643c0dbe094c95c368cf86c7c8156548e47f90f35ea7',
+  'd0ba796d91a49164d7f978328fda75baa61323fa9e0f814f5407f9046d2ac011'
+]);
+
+let nebuliProActive = false;
+
+async function checkNebuliProSession() {
+  const storedKey = localStorage.getItem('nbli-pro');
+  if (!storedKey) return false;
+
+  const message = new TextEncoder().encode(storedKey.trim());
+  const hashBuffer = await crypto.subtle.digest('SHA-256', message);
+  const hash = Array.from(new Uint8Array(hashBuffer), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (PRO_LICENSE_HASHES.has(hash)) return true;
+
+  localStorage.removeItem('nbli-pro');
+  return false;
+}
+
+function isHomeStatusVisible(status) {
+  const storedValue = localStorage.getItem(HOME_STATUS_KEYS[status]);
+  if (storedValue !== null) return storedValue === 'true';
+  return status === 'battery' || localStorage.getItem(HIDE_HOME_STATUS_KEY) !== 'true';
+}
+
+function applyHomeStatusVisibility() {
+  const statusItems = [
+    { key: 'text', id: 'nebuliText' },
+    { key: 'time', id: 'centerTime' },
+    { key: 'battery', id: 'centerBattery' }
+  ];
+  statusItems.forEach(item => {
+    const element = document.getElementById(item.id);
+    if (element) element.hidden = nebuliProActive && !isHomeStatusVisible(item.key);
+  });
+  document.querySelectorAll('.home-status-visibility').forEach(checkbox => {
+    checkbox.checked = nebuliProActive && isHomeStatusVisible(checkbox.dataset.homeStatus);
+    checkbox.disabled = !nebuliProActive;
+  });
+}
+
+checkNebuliProSession().then(isPro => {
+  nebuliProActive = isPro;
+  applyHomeStatusVisibility();
+}).catch(error => {
+  console.error('Could not verify Nebuli Pro status:', error);
+  applyHomeStatusVisibility();
+});
 
 let screenCloakingStream = null;
 let screenCloakingVideo = null;
@@ -669,6 +724,7 @@ function createAppWindow(url, title, showUrl, iconUrl) {
   trafficLights.appendChild(maxLight);
 
   const titleSpan = document.createElement('span');
+  titleSpan.className = 'app-window-title';
   titleSpan.textContent = title;
   titleSpan.style.cssText = `
     flex: 1;
@@ -1049,7 +1105,7 @@ window.addEventListener('message', (event) => {
   if (event.data && event.data.type) {
     if (event.data.type === 'open_internet') {
       closeStartMenu();
-      const iconUrl = browserBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
       addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
       wrapper.style.display = 'flex';
       minimizeBubble.style.display = 'none';
@@ -1057,7 +1113,7 @@ window.addEventListener('message', (event) => {
     } 
     else if (event.data.type === 'open_games') {
       closeStartMenu();
-      const iconUrl = gamesBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.gamesBtn.icon;
       if (appWindowStates.games && appWindows[appWindowStates.games]) {
         const windowData = appWindows[appWindowStates.games];
         if (windowData.minimized) {
@@ -1071,44 +1127,11 @@ window.addEventListener('message', (event) => {
     }
     else if (event.data.type === 'open_tools') {
       closeStartMenu();
-      const toolType = event.data.detail;
-      const iconUrl = toolsBtn.querySelector('img').src;
-      
-      let toolUrl = '/tools.html';
-      let toolTitle = 'Tools';
-      
-      if (toolType === 'AI') {
-        toolUrl = '/ai.html';
-        toolTitle = 'AI';
-      } else if (toolType === 'Music') {
-        toolUrl = '/music.html';
-        toolTitle = 'Music';
-      } else if (toolType === 'Editor') {
-        toolUrl = '/code.html';
-        toolTitle = 'Code Editor';
-      } else if (toolType === 'Chat') {
-        toolUrl = '/chat.html';
-        toolTitle = 'Chat';
-      } else if (toolType === 'Movies') {
-        toolUrl = '/nebuflix.html';
-        toolTitle = 'Nebuflix';
-      }
-      
-      if (appWindowStates.tools && appWindows[appWindowStates.tools]) {
-        const windowData = appWindows[appWindowStates.tools];
-        windowData.iframe.src = toolUrl;
-        if (windowData.minimized) {
-          restoreAppWindow(appWindowStates.tools);
-        } else {
-          raiseWindowToTop(windowData.element);
-        }
-      } else {
-        appWindowStates.tools = createAppWindow(toolUrl, toolTitle, 'nebuli://tools', iconUrl);
-      }
+      openToolApp(event.data.detail);
     }
     else if (event.data.type === 'open_files') {
       closeStartMenu();
-      const iconUrl = filesBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.filesBtn.icon;
       if (appWindowStates.files && appWindows[appWindowStates.files]) {
         const windowData = appWindows[appWindowStates.files];
         if (windowData.minimized) {
@@ -1126,7 +1149,7 @@ window.addEventListener('message', (event) => {
     }
     else if (event.data.type === 'open_more') {
       closeStartMenu();
-      const iconUrl = moreBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.moreBtn.icon;
       if (appWindowStates.more && appWindows[appWindowStates.more]) {
         const windowData = appWindows[appWindowStates.more];
         if (windowData.minimized) {
@@ -1140,7 +1163,7 @@ window.addEventListener('message', (event) => {
     }
     else if (event.data.type === 'open_specific_game') {
       closeStartMenu();
-      const iconUrl = gamesBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.gamesBtn.icon;
       const gameSelection = event.data.detail;
 
       if (gameSelection && typeof gameSelection === 'object') {
@@ -1183,7 +1206,7 @@ window.addEventListener('message', (event) => {
     else if (event.data.type === 'open_specific_file') {
       closeStartMenu();
       const filePath = event.data.detail;
-      const iconUrl = filesBtn.querySelector('img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.filesBtn.icon;
       
       const fileUrl = '/files.html?' + filePath;
       
@@ -1213,7 +1236,13 @@ window.addEventListener('message', (event) => {
 });
 
 if (startMenuBtn) {
-  startMenuBtn.addEventListener('click', toggleStartMenu);
+  startMenuBtn.addEventListener('click', () => {
+    if (toolsTaskbarMode) {
+      setToolsTaskbarMode(false);
+      return;
+    }
+    toggleStartMenu();
+  });
 }
 
 document.addEventListener('click', (e) => {
@@ -1697,7 +1726,7 @@ function addTab(url, title = 'New Tab', showUrl = null, iconUrl = null) {
         saveAllSettings(panel);
         localStorage.setItem('opened-once', 'true');
         closeTab(id);
-        const iconUrl = document.querySelector('#browserBtn img').src;
+        const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
         addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
         wrapper.style.display = 'flex';
         minimizeBubble.style.display = 'none';
@@ -1712,7 +1741,7 @@ function addTab(url, title = 'New Tab', showUrl = null, iconUrl = null) {
       skipBtn.addEventListener('click', () => {
         localStorage.setItem('opened-once', 'true');
         closeTab(id);
-        const iconUrl = document.querySelector('#browserBtn img').src;
+        const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
         addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
         wrapper.style.display = 'flex';
         minimizeBubble.style.display = 'none';
@@ -1900,7 +1929,7 @@ urlInput.addEventListener('keydown', e => {
 
 if (newTabBtn) {
   newTabBtn.addEventListener('click', () => {
-    const iconUrl = document.querySelector('#browserBtn img').src;
+    const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
     addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
     const computed = getComputedStyle(wrapper).display;
     if (computed === 'none') {
@@ -1916,10 +1945,117 @@ const toolsBtn = document.getElementById('toolsBtn');
 const filesBtn = document.getElementById('filesBtn');
 const moreBtn = document.getElementById('moreBtn');
 const taskbarSettingsBtn = document.getElementById('taskbarSettingsBtn');
+let toolsTaskbarMode = false;
+let taskbarModeAnimationTimeout = null;
+
+const TASKBAR_DEFAULT_ICONS = {
+  startMenuBtn: { icon: '/assets/img/logo/nebuli.png', title: 'Start Menu', alt: 'Start Menu' },
+  browserBtn: { icon: '/assets/img/internet.svg', title: 'Internet', alt: 'Internet' },
+  gamesBtn: { icon: '/assets/img/game.svg', title: 'Games', alt: 'Games' },
+  toolsBtn: { icon: '/assets/img/tool.svg', title: 'Tools', alt: 'Tools' },
+  filesBtn: { icon: '/assets/img/folder.svg', title: 'Files', alt: 'Files' },
+  moreBtn: { icon: '/assets/img/more.svg', title: 'More', alt: 'More' },
+  taskbarSettingsBtn: { icon: '/assets/img/setting.svg', title: 'Settings', alt: 'Settings' }
+};
+
+const TASKBAR_TOOLS_ICONS = {
+  startMenuBtn: { icon: '/assets/img/back_arrow.svg', title: 'Back to Apps', alt: 'Back' },
+  browserBtn: { icon: '/assets/img/ai.svg', title: 'AI Chat', alt: 'AI Chat' },
+  gamesBtn: { icon: '/assets/img/music.svg', title: 'Nebuli Music', alt: 'Nebuli Music' },
+  toolsBtn: { icon: '/assets/img/code.svg', title: 'Code Editor', alt: 'Code Editor' },
+  filesBtn: { icon: '/assets/img/chat.svg', title: 'Online Chat', alt: 'Online Chat' },
+  moreBtn: { icon: '/assets/img/streaming.svg', title: 'Movies & Shows', alt: 'Movies & Shows' },
+  taskbarSettingsBtn: { icon: '/assets/img/data.svg', title: 'Data', alt: 'Data' }
+};
+
+const TASKBAR_DEFAULT_WINDOW_KEYS = {
+  browserBtn: 'browser',
+  gamesBtn: 'games',
+  toolsBtn: 'tools',
+  filesBtn: 'files',
+  moreBtn: 'more',
+  taskbarSettingsBtn: 'settings'
+};
+
+const TASKBAR_TOOLS_WINDOW_KEYS = {
+  browserBtn: 'toolsAI',
+  gamesBtn: 'toolsMusic',
+  toolsBtn: 'toolsEditor',
+  filesBtn: 'toolsChat',
+  moreBtn: 'toolsMovies'
+};
+
+function setToolsTaskbarMode(enabled) {
+  if (toolsTaskbarMode === enabled) return;
+  toolsTaskbarMode = enabled;
+
+  const taskbar = document.querySelector('.taskbar');
+  const transitionClass = enabled ? 'tools-mode-enter' : 'tools-mode-exit';
+  const icons = enabled ? TASKBAR_TOOLS_ICONS : TASKBAR_DEFAULT_ICONS;
+  const windowKeys = enabled ? TASKBAR_TOOLS_WINDOW_KEYS : TASKBAR_DEFAULT_WINDOW_KEYS;
+
+  taskbar.classList.remove('tools-mode-enter', 'tools-mode-exit');
+  void taskbar.offsetWidth;
+  taskbar.classList.add(transitionClass);
+  clearTimeout(taskbarModeAnimationTimeout);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  taskbarModeAnimationTimeout = setTimeout(() => {
+    Object.entries(icons).forEach(([buttonId, iconData]) => {
+      const button = document.getElementById(buttonId);
+      const image = button && button.querySelector('img');
+      if (!button || !image) return;
+      image.src = iconData.icon;
+      image.alt = iconData.alt;
+      button.title = iconData.title;
+      button.setAttribute('aria-label', iconData.title);
+      if (buttonId !== 'startMenuBtn') {
+        const windowKey = windowKeys[buttonId];
+        if (windowKey) button.dataset.windowKey = windowKey;
+        else button.removeAttribute('data-window-key');
+      }
+    });
+
+    taskbar.classList.toggle('tools-mode', enabled);
+    refreshTaskbarWindowIndicators();
+    taskbarModeAnimationTimeout = setTimeout(() => {
+      taskbar.classList.remove(transitionClass);
+    }, reducedMotion ? 20 : 550);
+  }, reducedMotion ? 0 : 450);
+}
+
+const TOOL_APP_CONFIG = {
+  AI: { url: '/ai.html', title: 'AI', icon: '/assets/img/ai.svg', stateKey: 'toolsAI' },
+  Music: { url: '/music.html', title: 'Music', icon: '/assets/img/music.svg', stateKey: 'toolsMusic' },
+  Editor: { url: '/code.html', title: 'Code Editor', icon: '/assets/img/code.svg', stateKey: 'toolsEditor' },
+  Chat: { url: '/chat.html', title: 'Chat', icon: '/assets/img/chat.svg', stateKey: 'toolsChat' },
+  Movies: { url: '/nebuflix.html', title: 'Nebuflix', icon: '/assets/img/streaming.svg', stateKey: 'toolsMovies' }
+};
+
+function openToolApp(toolType) {
+  const tool = TOOL_APP_CONFIG[toolType];
+  if (!tool) return;
+
+  if (appWindowStates[tool.stateKey] && appWindows[appWindowStates[tool.stateKey]]) {
+    const windowData = appWindows[appWindowStates[tool.stateKey]];
+    if (windowData.minimized) {
+      restoreAppWindow(appWindowStates[tool.stateKey]);
+    } else {
+      raiseWindowToTop(windowData.element);
+    }
+  } else {
+    appWindowStates[tool.stateKey] = createAppWindow(tool.url, tool.title, 'nebuli://tools', tool.icon);
+  }
+}
 
 let appWindowStates = {
   games: null,
   tools: null,
+  toolsAI: null,
+  toolsMusic: null,
+  toolsEditor: null,
+  toolsChat: null,
+  toolsMovies: null,
   files: null,
   more: null,
   settings: null
@@ -1965,19 +2101,22 @@ function refreshTaskbarWindowIndicators() {
 }
 
 function getTaskbarIconForInternal(url) {
-  if (url.includes('search')) return browserBtn.querySelector('img').src;
-  if (url.includes('games')) return gamesBtn.querySelector('img').src;
-  if (url.includes('tools')) return toolsBtn.querySelector('img').src;
-  if (url.includes('files')) return filesBtn.querySelector('img').src;
-  if (url.includes('more')) return moreBtn.querySelector('img').src;
-  if (url.includes('settings')) return taskbarSettingsBtn.querySelector('img').src;
-  if (url.includes('setup')) return taskbarSettingsBtn.querySelector('img').src;
-  return browserBtn.querySelector('img').src;
+  if (url.includes('search')) return TASKBAR_DEFAULT_ICONS.browserBtn.icon;
+  if (url.includes('games')) return TASKBAR_DEFAULT_ICONS.gamesBtn.icon;
+  if (url.includes('tools')) return TASKBAR_DEFAULT_ICONS.toolsBtn.icon;
+  if (url.includes('files')) return TASKBAR_DEFAULT_ICONS.filesBtn.icon;
+  if (url.includes('more')) return TASKBAR_DEFAULT_ICONS.moreBtn.icon;
+  if (url.includes('settings') || url.includes('setup')) return TASKBAR_DEFAULT_ICONS.taskbarSettingsBtn.icon;
+  return TASKBAR_DEFAULT_ICONS.browserBtn.icon;
 }
 
 if (browserBtn) {
   browserBtn.addEventListener('click', () => {
-    const iconUrl = browserBtn.querySelector('img').src;
+    if (toolsTaskbarMode) {
+      openToolApp('AI');
+      return;
+    }
+    const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
     addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
     const computed = getComputedStyle(wrapper).display;
     if (computed === 'none') {
@@ -1990,7 +2129,11 @@ if (browserBtn) {
 
 if (gamesBtn) {
   gamesBtn.addEventListener('click', () => {
-    const iconUrl = gamesBtn.querySelector('img').src;
+    if (toolsTaskbarMode) {
+      openToolApp('Music');
+      return;
+    }
+    const iconUrl = TASKBAR_DEFAULT_ICONS.gamesBtn.icon;
     if (appWindowStates.games && appWindows[appWindowStates.games]) {
       const windowData = appWindows[appWindowStates.games];
       if (windowData.minimized) {
@@ -2006,23 +2149,21 @@ if (gamesBtn) {
 
 if (toolsBtn) {
   toolsBtn.addEventListener('click', () => {
-    const iconUrl = toolsBtn.querySelector('img').src;
-    if (appWindowStates.tools && appWindows[appWindowStates.tools]) {
-      const windowData = appWindows[appWindowStates.tools];
-      if (windowData.minimized) {
-        restoreAppWindow(appWindowStates.tools);
-      } else {
-        raiseWindowToTop(windowData.element);
-      }
-    } else {
-      appWindowStates.tools = createAppWindow('/tools.html', 'Tools', 'nebuli://tools', iconUrl);
+    if (!toolsTaskbarMode) {
+      setToolsTaskbarMode(true);
+      return;
     }
+    openToolApp('Editor');
   });
 }
 
 if (filesBtn) {
   filesBtn.addEventListener('click', () => {
-    const iconUrl = filesBtn.querySelector('img').src;
+    if (toolsTaskbarMode) {
+      openToolApp('Chat');
+      return;
+    }
+    const iconUrl = TASKBAR_DEFAULT_ICONS.filesBtn.icon;
     if (appWindowStates.files && appWindows[appWindowStates.files]) {
       const windowData = appWindows[appWindowStates.files];
       if (windowData.minimized) {
@@ -2038,7 +2179,11 @@ if (filesBtn) {
 
 if (moreBtn) {
   moreBtn.addEventListener('click', () => {
-    const iconUrl = moreBtn.querySelector('img').src;
+    if (toolsTaskbarMode) {
+      openToolApp('Movies');
+      return;
+    }
+    const iconUrl = TASKBAR_DEFAULT_ICONS.moreBtn.icon;
     if (appWindowStates.more && appWindows[appWindowStates.more]) {
       const windowData = appWindows[appWindowStates.more];
       if (windowData.minimized) {
@@ -2776,6 +2921,10 @@ function loadAllSettings(panel) {
   if (bareInput) {
     bareInput.value = bare || DEFAULT_BARE;
   }
+  panel.querySelectorAll('.home-status-visibility').forEach(checkbox => {
+    checkbox.checked = nebuliProActive && isHomeStatusVisible(checkbox.dataset.homeStatus);
+    checkbox.disabled = !nebuliProActive;
+  });
 
   const modeSwitchInput = panel.querySelector('#modeSwitchInput');
   if (modeSwitchInput) {
@@ -3017,6 +3166,16 @@ function setupSettingsBindings(panel) {
     });
     screenCloakingShortcut.addEventListener('click', () => screenCloakingShortcut.select());
   }
+  panel.querySelectorAll('.home-status-visibility').forEach(checkbox => {
+    checkbox.addEventListener('change', () => {
+      if (!nebuliProActive) {
+        checkbox.checked = false;
+        return;
+      }
+      localStorage.setItem(HOME_STATUS_KEYS[checkbox.dataset.homeStatus], checkbox.checked ? 'true' : 'false');
+      applyHomeStatusVisibility();
+    });
+  });
   syncScreenCloakingButtons();
 
   if (taskbarFullCheckbox) taskbarFullCheckbox.addEventListener('change', () => saveAllSettings(panel));
@@ -3136,6 +3295,8 @@ function setupSettingsBindings(panel) {
       localStorage.removeItem('bare');
       localStorage.removeItem(SCREEN_CLOAKING_FULLSCREEN_KEY);
       localStorage.removeItem(SCREEN_CLOAKING_SHORTCUT_KEY);
+      localStorage.removeItem(HIDE_HOME_STATUS_KEY);
+      Object.values(HOME_STATUS_KEYS).forEach(key => localStorage.removeItem(key));
 
       try {
         await deleteCustomBackground();
@@ -3146,6 +3307,7 @@ function setupSettingsBindings(panel) {
       applyBackgroundSettings();
       refreshBackgroundControls();
       loadAllSettings(panel);
+      applyHomeStatusVisibility();
       saveAllSettings(panel);
       syncScreenCloakingButtons();
     });
@@ -3216,6 +3378,10 @@ function openSettingsWindow() {
 if (taskbarSettingsBtn) {
   taskbarSettingsBtn.addEventListener('click', e => {
     e.stopPropagation();
+    if (toolsTaskbarMode) {
+      showDataPopup();
+      return;
+    }
     openSettingsWindow();
   });
 }
@@ -3408,6 +3574,178 @@ closeBtn.addEventListener('mouseout', () => {
   document.addEventListener('keydown', escapeHandler);
 }
 
+function getLocalStorageSnapshot() {
+  const data = Object.create(null);
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    data[key] = localStorage.getItem(key);
+  }
+  return data;
+}
+
+function parseLocalStorageData(text) {
+  const data = JSON.parse(text);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Data must be a JSON object of key-value strings.');
+  }
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value !== 'string') {
+      throw new Error(`The value for "${key}" must be a string.`);
+    }
+  }
+  return data;
+}
+
+function applyLocalStorageData(data, replace) {
+  const previousData = getLocalStorageSnapshot();
+  try {
+    if (replace) {
+      Object.keys(previousData).forEach(key => {
+        if (!Object.prototype.hasOwnProperty.call(data, key)) localStorage.removeItem(key);
+      });
+    }
+    Object.entries(data).forEach(([key, value]) => localStorage.setItem(key, value));
+  } catch (error) {
+    localStorage.clear();
+    Object.entries(previousData).forEach(([key, value]) => localStorage.setItem(key, value));
+    throw error;
+  }
+}
+
+function showDataPopup() {
+  if (document.getElementById('dataPopupOverlay')) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'dataPopupOverlay';
+  overlay.className = 'data-popup-overlay';
+
+  const dialog = document.createElement('section');
+  dialog.className = 'data-popup';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'dataPopupTitle');
+
+  const header = document.createElement('header');
+  header.className = 'data-popup-header';
+
+  const title = document.createElement('h2');
+  title.id = 'dataPopupTitle';
+  title.textContent = 'Nebuli Data';
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'data-popup-close';
+  closeButton.title = 'Close';
+  closeButton.setAttribute('aria-label', 'Close data manager');
+  const closeIcon = document.createElement('img');
+  closeIcon.src = '/assets/img/close.svg';
+  closeIcon.alt = '';
+  closeButton.appendChild(closeIcon);
+
+  const editor = document.createElement('textarea');
+  editor.className = 'data-popup-editor';
+  editor.setAttribute('aria-label', 'Local storage data as JSON');
+  editor.spellcheck = false;
+  editor.value = JSON.stringify(getLocalStorageSnapshot(), null, 2);
+
+  const status = document.createElement('div');
+  status.className = 'data-popup-status';
+  status.setAttribute('role', 'status');
+
+  const actions = document.createElement('div');
+  actions.className = 'data-popup-actions';
+
+  const saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'data-popup-primary';
+  saveButton.textContent = 'Save Changes';
+
+  const exportButton = document.createElement('button');
+  exportButton.type = 'button';
+  exportButton.textContent = 'Export';
+
+  const importButton = document.createElement('button');
+  importButton.type = 'button';
+  importButton.textContent = 'Import';
+
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = '.nbli,application/json';
+  fileInput.hidden = true;
+
+  function escapeHandler(event) {
+    if (event.key === 'Escape') closePopup();
+  }
+
+  const closePopup = () => {
+    document.removeEventListener('keydown', escapeHandler);
+    overlay.remove();
+    taskbarSettingsBtn.focus();
+  };
+
+  const setStatus = (message, isError = false) => {
+    status.textContent = message;
+    status.classList.toggle('error', isError);
+  };
+
+  saveButton.addEventListener('click', () => {
+    try {
+      const data = parseLocalStorageData(editor.value);
+      applyLocalStorageData(data, true);
+      editor.value = JSON.stringify(getLocalStorageSnapshot(), null, 2);
+      setStatus('Saved. Reload the page to apply restored data.');
+    } catch (error) {
+      setStatus(error.message || 'Could not save this data.', true);
+    }
+  });
+
+  exportButton.addEventListener('click', () => {
+    const timestamp = new Date().toISOString().replace(/:/g, '-');
+    const blob = new Blob([JSON.stringify(getLocalStorageSnapshot())], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = `${timestamp}.nbli`;
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus('Data exported.');
+  });
+
+  importButton.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = parseLocalStorageData(reader.result);
+        applyLocalStorageData(data, false);
+        editor.value = JSON.stringify(getLocalStorageSnapshot(), null, 2);
+        setStatus('Data imported. Reload the page to apply restored settings.');
+      } catch (error) {
+        setStatus(error.message || 'Invalid .nbli file.', true);
+      }
+    };
+    reader.onerror = () => setStatus('Could not read this file.', true);
+    reader.readAsText(file);
+  });
+
+  closeButton.addEventListener('click', closePopup);
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) closePopup();
+  });
+
+  header.append(title, closeButton);
+  actions.append(saveButton, exportButton, importButton, fileInput);
+  dialog.append(header, editor, status, actions);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', escapeHandler);
+  editor.focus();
+}
+
 let altUsedWithAnotherKey = false;
 
 document.addEventListener('keydown', (e) => {
@@ -3435,7 +3773,7 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey) {
     if (e.key === 't' || e.key === 'T') {
       e.preventDefault();
-      const iconUrl = document.querySelector('#browserBtn img').src;
+      const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
       addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
       const computed = getComputedStyle(wrapper).display;
       if (computed === 'none') {
@@ -3455,7 +3793,7 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       const computed = getComputedStyle(wrapper).display;
       if (computed === 'none') {
-        const iconUrl = document.querySelector('#browserBtn img').src;
+        const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
         addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
         wrapper.style.display = 'flex';
         minimizeBubble.style.display = 'none';

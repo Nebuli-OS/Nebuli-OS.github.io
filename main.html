@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="/assets/main/style.css?v=6">
+<link rel="stylesheet" href="/assets/main/style.css?v=7">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NebuliOS</title>
 </head>
@@ -140,6 +140,24 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
         <option value="sonic" class="notranslate">&#x0405;&#x0441;&#x0433;&#x0430;&#x006d;&#x0458;&#x0435;&#x0074;</option>
       </select>
     </label>
+
+    <details class="home-status-dropdown">
+      <summary>Home Status Display (Pro)</summary>
+      <div class="home-status-options">
+        <label>
+          <span>Show NebuliOS text</span>
+          <input type="checkbox" class="home-status-visibility" data-home-status="text" disabled>
+        </label>
+        <label>
+          <span>Show time</span>
+          <input type="checkbox" class="home-status-visibility" data-home-status="time" disabled>
+        </label>
+        <label>
+          <span>Show battery</span>
+          <input type="checkbox" class="home-status-visibility" data-home-status="battery" disabled>
+        </label>
+      </div>
+    </details>
 
     <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15);">
       <label for="wispInput" style="border-bottom: none; flex-direction: column;">
@@ -324,6 +342,6 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </button>
 </div>
 
-<script src="/assets/main/script.js?v=6"></script>
+<script src="/assets/main/script.js?v=7"></script>
 </body>
 </html>
