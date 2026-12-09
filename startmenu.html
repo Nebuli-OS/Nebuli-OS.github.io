@@ -386,7 +386,7 @@
 
         const gamesData = JSON.parse(localStorage.getItem('recentGames')) || [];
         gamesData.slice(0, 2).forEach(g => {
-            createItem(container, g.name, "Game", GAMES_ICON, () => sendAction('open_specific_game', g.link));
+            createItem(container, g.name, g.type || "Recently played", GAMES_ICON, () => sendAction('open_recent_game', g));
         });
 
         const filesData = JSON.parse(localStorage.getItem('recentFiles')) || [];
@@ -427,7 +427,7 @@
                         name: game.name,
                         url: game.url || null
                 };
-                const launchUrl = `/games.html?startGame=${encodeURIComponent(JSON.stringify(selection))}`;
+                const launchUrl = `/games.html?v=9&startGame=${encodeURIComponent(JSON.stringify(selection))}`;
                 createItem(container, game.name, game.source, GAMES_ICON, () =>
                     sendAction("open_specific_game", launchUrl)
                 );

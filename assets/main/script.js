@@ -1,5 +1,6 @@
 const NEBULI_MODE_KEY = 'nebuli-mode';
 const DEFAULT_NEBULI_MODE = 'os';
+const GAMES_APP_URL = '/games.html?v=9';
 const SCREEN_CLOAKING_FULLSCREEN_KEY = 'nebuli-screen-cloaking-fullscreen';
 const SCREEN_CLOAKING_SHORTCUT_KEY = 'nebuli-screen-cloaking-shortcut';
 const DEFAULT_SCREEN_CLOAKING_SHORTCUT = '`';
@@ -257,9 +258,6 @@ const minimizeBubble = document.getElementById('minimizeBubble');
 const startMenuContainer = document.getElementById('startMenuContainer');
 const startMenuBtn = document.getElementById('startMenuBtn');
 
-const popup = document.getElementById("nebuliRootPopup");
-const closeBtn = document.getElementById("nebuliRootPopupClose");
-const openBtn = document.getElementById("openNebuliRoot");
 const frameContainer = document.getElementById("nebuliRootFrameContainer");
 
 function switchToRootMode() {
@@ -314,23 +312,25 @@ const REDIRECTS = {
 
 const NEBULI_ROOT_POPUP_SEEN_KEY = 'nebuli-root-popup-seen';
 
-if (popup && localStorage.getItem(NEBULI_ROOT_POPUP_SEEN_KEY) === 'true') {
-  popup.style.display = "none";
-}
-
-if (closeBtn) {
-  closeBtn.onclick = () => {
-    popup.style.display = "none";
+window.addEventListener('load', () => {
+  if (localStorage.getItem(NEBULI_ROOT_POPUP_SEEN_KEY) === 'true') return;
+  const showNotification = () => {
+    window.dispatchEvent(new CustomEvent('nebuli-notification', {
+      detail: {
+        id: 'nebuli-root',
+        title: 'Nebuli Root',
+        message: 'Not a big fan of the OS look?',
+        actionLabel: 'Try Nebuli Root',
+        action: 'settings'
+      }
+    }));
   };
-}
-
-if (openBtn) {
-  openBtn.onclick = () => {
-    localStorage.setItem(NEBULI_ROOT_POPUP_SEEN_KEY, 'true');
-    popup.style.display = "none";
-    openSettingsWindow();
-  };
-}
+  if (document.getElementById('introOverlay')) {
+    window.setTimeout(showNotification, 7200);
+  } else {
+    window.setTimeout(showNotification, 800);
+  }
+});
 
 function updateWrapperPosition() {
   const dx = wrapperDragState.targetX - wrapperDragState.currentX;
@@ -1122,7 +1122,7 @@ window.addEventListener('message', (event) => {
           raiseWindowToTop(windowData.element);
         }
       } else {
-        appWindowStates.games = createAppWindow('/games.html', 'Games', 'nebuli://games', iconUrl);
+        appWindowStates.games = createAppWindow(GAMES_APP_URL, 'Games', 'nebuli://games', iconUrl);
       }
     }
     else if (event.data.type === 'open_tools') {
@@ -1176,7 +1176,7 @@ window.addEventListener('message', (event) => {
             raiseWindowToTop(windowData.element);
           }
         } else {
-          appWindowStates.games = createAppWindow('/games.html', 'Games', 'nebuli://games', iconUrl);
+          appWindowStates.games = createAppWindow(GAMES_APP_URL, 'Games', 'nebuli://games', iconUrl);
           windowData = appWindows[appWindowStates.games];
         }
 
@@ -1186,7 +1186,7 @@ window.addEventListener('message', (event) => {
             window.location.origin
           );
         }, { once: true });
-        windowData.iframe.src = '/games.html';
+        windowData.iframe.src = GAMES_APP_URL;
         return;
       }
 
@@ -1201,6 +1201,38 @@ window.addEventListener('message', (event) => {
         }
       } else {
         appWindowStates.games = createAppWindow(gamePath, 'Games', 'nebuli://games', iconUrl);
+      }
+    }
+    else if (event.data.type === 'open_recent_game') {
+      closeStartMenu();
+      const iconUrl = TASKBAR_DEFAULT_ICONS.gamesBtn.icon;
+      let windowData;
+      if (appWindowStates.games && appWindows[appWindowStates.games]) {
+        windowData = appWindows[appWindowStates.games];
+        if (windowData.minimized) {
+          restoreAppWindow(appWindowStates.games);
+        } else {
+          raiseWindowToTop(windowData.element);
+        }
+      } else {
+        appWindowStates.games = createAppWindow(GAMES_APP_URL, 'Games', 'nebuli://games', iconUrl);
+        windowData = appWindows[appWindowStates.games];
+      }
+
+      const sendRecentGame = () => windowData.iframe.contentWindow.postMessage(
+        { type: 'open_recent_game_in_frame', detail: event.data.detail },
+        window.location.origin
+      );
+      let gamesPageReady = false;
+      try {
+        gamesPageReady = new URL(windowData.iframe.contentWindow.location.href).pathname.endsWith('/games.html') &&
+          windowData.iframe.contentDocument.readyState === 'complete';
+      } catch {}
+      if (gamesPageReady) {
+        sendRecentGame();
+      } else {
+        windowData.iframe.addEventListener('load', sendRecentGame, { once: true });
+        windowData.iframe.src = GAMES_APP_URL;
       }
     }
     else if (event.data.type === 'open_specific_file') {
@@ -2142,7 +2174,7 @@ if (gamesBtn) {
         raiseWindowToTop(windowData.element);
       }
     } else {
-      appWindowStates.games = createAppWindow('/games.html', 'Games', 'nebuli://games', iconUrl);
+      appWindowStates.games = createAppWindow(GAMES_APP_URL, 'Games', 'nebuli://games', iconUrl);
     }
   });
 }

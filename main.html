@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="/assets/main/style.css?v=7">
+<link rel="stylesheet" href="/assets/main/style.css?v=19">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NebuliOS</title>
 </head>
@@ -17,6 +17,102 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
 <canvas id="starfield"></canvas>
 <div id="customBackground" aria-hidden="true"></div>
 <div id="windowMaximizeDropZone" aria-hidden="true"></div>
+
+<div id="nebuliDynamicIsland" class="nebuli-island island-idle" role="group" aria-label="Dynamic Island, idle">
+  <svg id="islandShadow" class="island-layer" aria-hidden="true">
+    <defs>
+      <filter id="islandShadowFx" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" id="islandShadowBlur" result="blur"/>
+        <feOffset in="blur" id="islandShadowOffset" result="shifted"/>
+        <feFlood flood-color="#000" flood-opacity="0.7"/>
+        <feComposite in2="shifted" operator="in" result="shadow"/>
+        <feComposite in="shadow" in2="SourceAlpha" operator="out"/>
+      </filter>
+    </defs>
+    <path id="islandShadowPath" fill="#000" filter="url(#islandShadowFx)"/>
+  </svg>
+  <div class="island-bg"><div id="islandLiquid"></div></div>
+  <div id="islandGlass"></div>
+  <svg id="islandLines" class="island-layer" aria-hidden="true">
+    <defs>
+      <filter id="islandHighlightFx" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feOffset in="SourceAlpha" dy="1" result="down"/>
+        <feComposite in="SourceAlpha" in2="down" operator="out" result="band"/>
+        <feFlood flood-color="#fff" flood-opacity="0.35"/>
+        <feComposite in2="band" operator="in"/>
+      </filter>
+    </defs>
+    <path id="islandStarHighlight" fill="#fff" filter="url(#islandHighlightFx)"/>
+    <path id="islandBorder" fill="none" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke" visibility="hidden"/>
+    <path id="islandStarBorder" fill="none" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <button id="islandCollapsedButton" type="button" aria-label="Expand Dynamic Island">
+    <span id="islandCollapsedGlyph" aria-hidden="true">♫</span>
+    <svg id="islandCollapsedIdleGlyph" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <filter id="islandCollapsedIdleHighlight" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140" color-interpolation-filters="sRGB">
+          <feOffset in="SourceAlpha" dy="1" result="down"/>
+          <feComposite in="SourceAlpha" in2="down" operator="out" result="band"/>
+          <feFlood flood-color="#fff" flood-opacity="0.35"/>
+          <feComposite in2="band" operator="in"/>
+        </filter>
+      </defs>
+      <path d="M50,0 C51.09,36.96 73.91,45.65 100,50 C73.91,54.35 51.09,63.04 50,100 C48.91,63.04 26.09,54.35 0,50 C26.09,45.65 48.91,36.96 50,0 Z" fill="#fff" fill-opacity="0.08" filter="url(#islandCollapsedIdleHighlight)"/>
+      <path d="M50,0 C51.09,36.96 73.91,45.65 100,50 C73.91,54.35 51.09,63.04 50,100 C48.91,63.04 26.09,54.35 0,50 C26.09,45.65 48.91,36.96 50,0 Z" fill="none" stroke="#fff" stroke-opacity="0.65" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    </svg>
+    <span id="islandCollapsedGameGlyph" aria-hidden="true">
+      <img id="islandCollapsedGameIcon" src="/assets/img/game.svg" alt="">
+      <i></i><i></i><i></i>
+    </span>
+    <span class="island-equalizer" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="islandCollapsedNotificationGlyph" aria-hidden="true"><i></i></span>
+  </button>
+  <div id="islandContent" aria-live="polite">
+    <div id="islandNotificationCard" hidden>
+      <div class="island-notification-copy">
+        <div id="islandNotificationTitle"></div>
+        <div id="islandNotificationMessage"></div>
+        <button id="islandNotificationAction" class="island-control" type="button"></button>
+      </div>
+      <button id="islandNotificationClose" class="island-control" type="button" aria-label="Dismiss notification">×</button>
+    </div>
+    <div id="islandIdleCard" hidden>
+      <img class="island-idle-icon" src="/assets/img/logo/nebuli.png" alt="">
+      <div class="island-idle-copy">
+        <div id="islandIdleTitle">No Current Activity</div>
+        <div id="islandIdleSubtitle">Start a song track or game to see live activities</div>
+      </div>
+    </div>
+    <div id="islandMediaCard">
+      <div class="island-track">
+        <img id="islandArtwork" alt="" hidden>
+        <span id="islandTrackGlyph" aria-hidden="true">♫</span>
+        <div class="island-track-copy">
+          <div id="islandTitle">NebuliOS</div>
+          <div id="islandArtist">Ready for media</div>
+        </div>
+      </div>
+      <div class="island-timeline">
+        <span id="islandCurrentTime">0:00</span>
+        <input id="islandProgress" class="island-control" type="range" min="0" max="1000" value="0" aria-label="Seek media">
+        <span id="islandDuration">0:00</span>
+      </div>
+      <div class="island-controls">
+        <button id="islandPrevious" class="island-control" type="button" aria-label="Previous track" title="Previous track"><img src="/assets/img/skip_back.svg" alt=""></button>
+        <button id="islandPlay" class="island-control island-play" type="button" aria-label="Play media" title="Play media"><img src="/assets/img/play.svg" alt=""></button>
+        <button id="islandNext" class="island-control" type="button" aria-label="Next track" title="Next track"><img src="/assets/img/skip_forward.svg" alt=""></button>
+      </div>
+    </div>
+    <div id="islandGameCard" hidden>
+      <img id="islandGameArtwork" alt="">
+      <div class="island-game-copy">
+        <span class="island-game-eyebrow">GAME SESSION</span>
+        <span id="islandGameTitle"></span>
+        <span id="islandGameProvider"></span>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="wrapper" role="region" aria-label="Browser Omnibox">
 <button id="exitImmersiveBtn" title="Exit Fullscreen Mode" aria-label="Exit Fullscreen Mode" role="button" tabindex="0">
@@ -66,18 +162,12 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </div>
 </div>
 
-<div id="nebuliRootPopup">
-<div id="nebuliRootPopupClose">×</div>
-<div id="nebuliRootPopupTitle">Not a big fan of the OS look?</div>
-<button id="openNebuliRoot">Try Nebuli Root</button>
-</div>
-
 <div id="nebuliRootFrameContainer">
 <iframe id="nebuliRootFrame" src="/nbli-root.html" allow="display-capture; fullscreen" allowfullscreen></iframe>
 </div>
 
 <div id="startMenuContainer" style="display: none; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); width: 415px; height: 525px; z-index: 10001; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);">
-<iframe id="startMenuFrame" src="/startmenu.html" style="width: 100%; height: 100%; border: none; margin: 0; padding: 0;"></iframe>
+<iframe id="startMenuFrame" src="/startmenu.html?v=9" style="width: 100%; height: 100%; border: none; margin: 0; padding: 0;"></iframe>
 </div>
 
 <div class="taskbar pos-bottom appearance-glassy">
@@ -342,6 +432,7 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </button>
 </div>
 
-<script src="/assets/main/script.js?v=7"></script>
+<script src="/assets/main/script.js?v=10"></script>
+<script src="/assets/main/dynamic-island.js?v=8"></script>
 </body>
 </html>

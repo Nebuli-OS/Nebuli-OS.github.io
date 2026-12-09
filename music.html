@@ -1110,10 +1110,12 @@ input[type="range"]::-webkit-slider-thumb {
             
             if (!playerReady) { 
                 pendingLoad = item;
+                publishDynamicIslandState();
                 return; 
             }
             
             player.loadVideoById(item.videoId);
+            publishDynamicIslandState();
         }
 
         function togglePlay() {
@@ -1138,6 +1140,37 @@ input[type="range"]::-webkit-slider-thumb {
                 playFromPlaylist(currentIndex);
             }
         }
+
+        function publishDynamicIslandState() {
+            const title = songTitle.textContent.trim();
+            if (!title || title === '—') return;
+            const artwork = artEl.querySelector('img')?.src || '';
+            const currentTime = playerReady ? player.getCurrentTime() : 0;
+            const duration = playerReady ? player.getDuration() : 0;
+            window.top.postMessage({
+                type: 'nebuli-dynamic-island:update',
+                media: {
+                    title,
+                    artist: songArtist.textContent.trim(),
+                    artwork,
+                    playing,
+                    currentTime: Number.isFinite(currentTime) ? currentTime : 0,
+                    duration: Number.isFinite(duration) ? duration : 0,
+                    kind: 'music',
+                    source: 'Nebuli Music'
+                }
+            }, location.origin);
+        }
+
+        window.addEventListener('message', event => {
+            if (event.source !== window.top || event.origin !== location.origin || event.data?.type !== 'nebuli-dynamic-island:control') return;
+            if (event.data.action === 'toggle') togglePlay();
+            else if (event.data.action === 'next') nextTrack();
+            else if (event.data.action === 'previous') prevTrack();
+            else if (event.data.action === 'seek' && playerReady && Number.isFinite(event.data.currentTime)) {
+                player.seekTo(Math.max(0, Math.min(player.getDuration(), event.data.currentTime)), true);
+            }
+        });
 
         searchInput.addEventListener('input', () => {
             const q = searchInput.value.trim();
@@ -1211,10 +1244,12 @@ input[type="range"]::-webkit-slider-thumb {
                             player.loadVideoById(pendingLoad.videoId);
                             pendingLoad = null;
                         }
+                        publishDynamicIslandState();
                     },
                     onStateChange: (e) => {
                         playing = (e.data === 1);
                         updatePlayButton();
+                        publishDynamicIslandState();
                         if (e.data === YT.PlayerState.ENDED) {
                             nextTrack();
                         }
@@ -1239,6 +1274,7 @@ input[type="range"]::-webkit-slider-thumb {
                     progressBar.value = pct;
                     fProgressBar.value = pct;
                 }
+                publishDynamicIslandState();
             }
         }, 500);
 

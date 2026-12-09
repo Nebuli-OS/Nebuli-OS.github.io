@@ -1571,52 +1571,6 @@ body {
   user-select: none;
 }
 
-#nebuliRootPopup {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  width: 280px;
-  border-radius: 12px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px rgba(0, 0, 0, 0.7);
-  user-select: none;
-  z-index: 20000;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  padding: 14px;
-  font-family: sans-serif;
-  color: white;
-}
-
-#nebuliRootPopupTitle {
-  font-size: 14px;
-  margin-bottom: 10px;
-}
-
-#nebuliRootPopup button {
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  padding: 6px 10px;
-  cursor: pointer;
-  color: white;
-  font-size: 13px;
-}
-
-#nebuliRootPopupClose {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  cursor: pointer;
-  font-size: 16px;
-}
-
 #nebuliRootFrameContainer {
   position: fixed;
   top: 0;
@@ -1807,5 +1761,629 @@ body {
 
   .data-popup-actions button {
     transition: none;
+  }
+}
+
+.nebuli-island {
+  --w: 232px;
+  --h: 112px;
+  --radius: 28px;
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  transform: translateX(-50%) scale(0.25);
+  transform-origin: top center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 10000;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 150ms ease, visibility 150ms ease;
+}
+
+.nebuli-island.island-idle:not(.expanded) {
+  transform: translateX(-50%) scale(0.16);
+}
+
+.nebuli-island.island-idle:not(.expanded) .island-layer,
+.nebuli-island.island-idle:not(.expanded) .island-bg,
+.nebuli-island.island-idle:not(.expanded) #islandGlass {
+  opacity: 0;
+}
+
+.nebuli-island.island-idle:not(.expanded) #islandCollapsedGlyph,
+.nebuli-island.island-idle:not(.expanded) .island-equalizer {
+  display: none;
+}
+
+#islandCollapsedIdleGlyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.7));
+  transform: translate(-50%, -50%);
+}
+
+.nebuli-island.island-idle:not(.expanded) #islandCollapsedIdleGlyph {
+  display: block;
+}
+
+.nebuli-island.expanded {
+  transform: translateX(-50%) scale(1);
+}
+
+.island-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.island-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 round var(--radius));
+  pointer-events: none;
+}
+
+#islandLiquid {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: linear-gradient(157deg, #ffd600, #9c27b0, #ffd600);
+}
+
+#islandGlass {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  pointer-events: none;
+}
+
+#islandCollapsedButton {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  z-index: 1;
+  border-radius: 50%;
+}
+
+#islandCollapsedGlyph {
+  font-size: 34px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.island-equalizer {
+  position: absolute;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.island-equalizer i {
+  width: 4px;
+  height: 7px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #d6c6ff);
+  animation: islandEqualize 650ms ease-in-out infinite alternate;
+}
+
+.island-equalizer i:nth-child(2) {
+  height: 16px;
+  animation-delay: 180ms;
+}
+
+.island-equalizer i:nth-child(3) {
+  height: 11px;
+  animation-delay: 360ms;
+}
+
+.nebuli-island.has-media.playing:not(.expanded):not(.game-active) .island-equalizer {
+  display: flex;
+}
+
+#islandCollapsedNotificationGlyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(167, 137, 255, 0.18));
+  box-shadow: inset 0 1px 8px rgba(255, 255, 255, 0.12), 0 5px 18px rgba(103, 76, 190, 0.32);
+  transform: translate(-50%, -50%);
+}
+
+#islandCollapsedNotificationGlyph i {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid rgba(34, 26, 54, 0.72);
+  border-radius: 50%;
+  background: #ff6f91;
+  box-shadow: 0 0 8px rgba(255, 111, 145, 0.8);
+}
+
+.nebuli-island.notification-active:not(.expanded) #islandCollapsedNotificationGlyph {
+  display: block;
+  animation: islandNotificationPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes islandNotificationPulse {
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+#islandCollapsedGameGlyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+}
+
+#islandCollapsedGameGlyph img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(104, 76, 255, 0.5));
+  transform: translate(-50%, -50%);
+}
+
+#islandCollapsedGameGlyph i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+}
+
+#islandCollapsedGameGlyph i:nth-of-type(1) {
+  top: 2px;
+  left: 50%;
+  animation: islandGameOrbit 1.8s ease-in-out infinite;
+}
+
+#islandCollapsedGameGlyph i:nth-of-type(2) {
+  right: 3px;
+  bottom: 12px;
+  animation: islandGameOrbit 1.8s 600ms ease-in-out infinite;
+}
+
+#islandCollapsedGameGlyph i:nth-of-type(3) {
+  bottom: 8px;
+  left: 4px;
+  animation: islandGameOrbit 1.8s 1.2s ease-in-out infinite;
+}
+
+.nebuli-island.game-active:not(.expanded) #islandCollapsedGameGlyph {
+  display: block;
+  animation: islandGameFloat 1.8s ease-in-out infinite;
+}
+
+.nebuli-island.game-active:not(.expanded) #islandCollapsedGameGlyph img {
+  animation: islandGameIconGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes islandGameFloat {
+  50% {
+    transform: translate(-50%, -50%) translateY(-3px) scale(1.06) rotate(2deg);
+  }
+}
+
+@keyframes islandGameIconGlow {
+  50% {
+    filter: drop-shadow(0 5px 14px rgba(157, 112, 255, 0.9));
+  }
+}
+
+@keyframes islandGameOrbit {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes islandEqualize {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+#islandContent {
+  position: absolute;
+  inset: 12px 15px 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 110ms ease;
+}
+
+.nebuli-island.expanded #islandContent {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 60ms;
+}
+
+.nebuli-island.expanded #islandCollapsedButton {
+  visibility: hidden;
+}
+
+.island-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#islandArtwork,
+#islandTrackGlyph {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+
+#islandArtwork {
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+#islandArtwork[hidden] {
+  display: none;
+}
+
+#islandTrackGlyph {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 19px;
+}
+
+.island-track-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+#islandTitle,
+#islandArtist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#islandTitle {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+#islandArtist {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 10px;
+}
+
+#islandIdleCard[hidden],
+#islandMediaCard[hidden],
+#islandGameCard[hidden] {
+  display: none;
+}
+
+#islandIdleCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 8px 6px;
+  text-align: left;
+}
+
+.island-idle-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 10px rgba(126, 94, 192, 0.38));
+}
+
+.island-idle-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+#islandIdleTitle {
+  overflow: hidden;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#islandIdleSubtitle {
+  max-width: 150px;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+#islandNotificationCard {
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+  padding: 8px 6px 6px;
+  text-align: left;
+}
+
+#islandNotificationCard[hidden] {
+  display: none;
+}
+
+.island-notification-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 3px;
+}
+
+#islandNotificationTitle {
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#islandNotificationMessage {
+  width: 100%;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+#islandNotificationAction {
+  flex: 0 0 auto;
+  min-height: 28px;
+  margin-top: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#islandNotificationClose {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+}
+
+#islandGameCard {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 100%;
+  padding: 8px;
+  text-align: left;
+}
+
+#islandGameArtwork {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.island-game-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 5px;
+}
+
+.island-game-eyebrow {
+  color: #cbb4ff;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+#islandGameTitle {
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#islandGameProvider {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 9px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nebuli-island.game-active #islandContent {
+  inset: 9px;
+}
+
+.island-control {
+  color: #fff;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.island-control:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.island-control:focus-visible,
+#islandCollapsedButton:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+.island-timeline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+#islandProgress {
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  margin: 0;
+  border-radius: 3px;
+  accent-color: #d7c6ff;
+  cursor: pointer;
+}
+
+.island-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 24px;
+}
+
+.island-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.island-controls button:hover {
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.island-controls button img {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.island-controls .island-play {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 13px;
+}
+
+.island-controls .island-play img {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 320px) {
+  .nebuli-island {
+    --w: calc(100vw - 36px);
+    --h: calc(50vw - 18px);
+  }
+
+  #islandContent {
+    inset: 10px 12px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-equalizer i,
+  .nebuli-island.game-active #islandCollapsedGameGlyph,
+  .nebuli-island.game-active #islandCollapsedGameGlyph img,
+  .nebuli-island.notification-active #islandCollapsedNotificationGlyph {
+    animation: none;
+  }
+
+  #islandContent {
+    transition: none;
+  }
+
+  .nebuli-island {
+    transition: opacity 150ms ease;
   }
 }

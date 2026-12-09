@@ -673,8 +673,27 @@ function prepareCKVGameHtml(html) {
         : null;
 }
 
+function notifyDynamicIslandGame(name, provider, icon = "") {
+    if (typeof name !== "string" || !name.trim()) return;
+    window.top.postMessage({
+        type: "nebuli-dynamic-island:game",
+        game: {
+            name: name.trim(),
+            provider,
+            icon: typeof icon === "string" ? icon : ""
+        }
+    }, location.origin);
+}
+
+function clearDynamicIslandGame() {
+    window.top.postMessage({ type: "nebuli-dynamic-island:game-stop" }, location.origin);
+}
+
+window.addEventListener("pagehide", clearDynamicIslandGame);
+
 async function openCKVGame(item, saveToRecent = true) {
     const loadId = ++ckvGameLoadId;
+    notifyDynamicIslandGame(item.name, "CKV", item.data.icon || item.data.thumbnail || "");
     if (saveToRecent) {
         addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#", "ckv");
     }
@@ -781,7 +800,8 @@ async function fetchWasmData() {
 }
 
 function openWasmGame(item) {
-    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#");
+    notifyDynamicIslandGame(item.name, "Wasm.rip", item.data.icon || item.data.thumbnail || "");
+    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#", "wasm");
     document.getElementById('zoneName').textContent = item.name;
 
     if (!zoneFrame) {
@@ -847,7 +867,8 @@ async function fetchNBLIData() {
 }
 
 function openNBLIGame(item) {
-    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#");
+    notifyDynamicIslandGame(item.name, "NBLI-Ports", item.data.icon || item.data.thumbnail || "");
+    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#", "nbli");
     document.getElementById('zoneName').textContent = item.name;
 
     if (!zoneFrame) {
@@ -892,6 +913,7 @@ async function renderNBLISection(query = "") {
 
 async function openTruffledGame(item, saveToRecent = true) {
     const url = item.data.url;
+    notifyDynamicIslandGame(item.name, "Truffled", item.data.icon || item.data.thumbnail || "");
     if (saveToRecent) {
         addToRecent(item.name, item.data.thumbnail || "", url, "truffled");
     }
@@ -1007,7 +1029,8 @@ async function fetchUGSData() {
 }
 
 function openUGSGame(item) {
-    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#");
+    notifyDynamicIslandGame(item.name, "UGS", item.data.icon || item.data.thumbnail || "");
+    addToRecent(item.name, item.data.thumbnail || "", item.data.url || "#", "ugs");
     document.getElementById('zoneName').textContent = item.name;
 
     if (!zoneFrame) {
@@ -1491,6 +1514,7 @@ const CM = {
     localStorage.setItem("cm_launch_data", JSON.stringify({ sid, quality: 'SD', timestamp: Date.now() }));
     const item = cloudmoonGamesList.find(g => g.data.id === pkg) || this.currentItem || { type: 'cm', name: pkg, data: { id: pkg } };
     activeGame = item;
+    notifyDynamicIslandGame(item.name, "Cloudmoon", item.data.icon || item.data.thumbnail || "");
     const titleEl = document.getElementById('zoneName');
     if (titleEl) titleEl.textContent = item.name;
     clearConsoleErrors();
@@ -1538,6 +1562,42 @@ const coverURL = "https://cdn.jsdelivr.net/gh/freebuisness/covers@main/"
 const htmlURL = "https://cdn.jsdelivr.net/gh/freebuisness/html@main/"
 const excludedGNMathGames = new Set(["[!] SUGGEST GAMES .gg/D4c9VFYWyU", "[!] COMMENTS", "Chat Bot AI (A.I GPT)"])
 
+function parseZonesJson(text) {
+    try {
+        return JSON.parse(text)
+    } catch (originalError) {
+        let normalized = ""
+        let inString = false
+        let escaped = false
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i]
+            if (inString) {
+                normalized += char
+                if (escaped) escaped = false
+                else if (char === "\\") escaped = true
+                else if (char === '"') inString = false
+                continue
+            }
+            if (char === '"') {
+                inString = true
+                normalized += char
+                continue
+            }
+            if (char === ",") {
+                let next = i + 1
+                while (next < text.length && /\s/.test(text[next])) next++
+                if (text[next] === "}" || text[next] === "]") continue
+            }
+            normalized += char
+        }
+        try {
+            return JSON.parse(normalized)
+        } catch {
+            throw originalError
+        }
+    }
+}
+
 dropdownBtn.onclick = () => dropdown.classList.toggle("open")
 
 document.querySelectorAll(".dropdown-item").forEach(item => {
@@ -1562,7 +1622,10 @@ function zoneURL(u) {
 async function fetchZones() {
     try {
         const response = await fetch(zonesURL + "?t=" + Date.now())
-        zones = await response.json()
+        if (!response.ok) throw new Error(`Game catalog request failed with status ${response.status}`)
+        const catalog = parseZonesJson(await response.text())
+        if (!Array.isArray(catalog)) throw new TypeError("Game catalog must be a JSON array")
+        zones = catalog
         zones.sort((a, b) => a.name.localeCompare(b.name))
         renderGames()
     } catch (error) {
@@ -1679,6 +1742,7 @@ async function renderCloudmoonSection(query = "") {
 }
 
 function openLuminGame(name, url, img = "", saveToRecent = true) {
+    notifyDynamicIslandGame(name, "Lumin", img)
     if (saveToRecent) addToRecent(name, img, url, "lumin");
     if (!zoneFrame) {
         zoneFrame = document.createElement("iframe")
@@ -1916,6 +1980,32 @@ async function openRecentGame(game) {
         }
     }
 
+    const recentProviders = {
+        "gn-math": "GN-Math",
+        lumin: "Lumin",
+        ugs: "UGS",
+        ckv: "CKV",
+        truffled: "Truffled",
+        cloudmoon: "Cloudmoon",
+        wasm: "Wasm.rip",
+        nbli: "NBLI-Ports"
+    }
+    let provider = recentProviders[game.type] || ""
+    if (!provider && link && link !== "#") {
+        try {
+            const path = new URL(link, document.baseURI).pathname
+            if (path.startsWith("/assets/game/c/")) provider = "CKV"
+            else if (path.startsWith("/assets/game/t/")) provider = "Truffled"
+            else if (path.startsWith("/assets/game/ugs/")) provider = "UGS"
+            else if (path.startsWith("/assets/game/w/")) provider = "Wasm.rip"
+            else if (path.startsWith("/assets/game/n/")) provider = "NBLI-Ports"
+            else if (link.includes("freebuisness/html")) provider = "GN-Math"
+        } catch (error) {
+            console.error("[Recent Game Provider Error]:", error)
+        }
+    }
+    notifyDynamicIslandGame(game.name || "Game", provider || "Recently Played", game.img || "")
+
     ckvGameLoadId++
     document.getElementById("zoneName").textContent = game.name || "Game"
     if (!zoneFrame) {
@@ -2009,6 +2099,7 @@ async function openGNMathGame(name, url, img = "", saveToRecent = true, gameId =
         return
     }
 
+    notifyDynamicIslandGame(name, "GN-Math", img)
     if (saveToRecent) {
         addToRecent(name, img, gameUrl.href, "gn-math", gameId === null ? null : { id: gameId })
     }
@@ -2051,6 +2142,7 @@ function openZone(file) {
     if (file.url.startsWith("http")) {
         window.open(file.url, "_blank")
     } else {
+        notifyDynamicIslandGame(file.name || file.title || "Game", "GN-Math", zoneURL(file.cover))
         const url = resolvedUrl
         fetch(url + "?t=" + Date.now()).then(response => response.text()).then(html => {
             html = injectZoneBase(html, url)
@@ -2075,6 +2167,7 @@ function openZone(file) {
 function closeZone() {
     ckvGameLoadId++;
     zoneViewer.style.display = "none"
+    clearDynamicIslandGame()
     if (zoneFrame && zoneFrame.parentNode) {
         zoneFrame.parentNode.removeChild(zoneFrame)
         zoneFrame = null
@@ -2228,10 +2321,18 @@ async function openGameFromStartMenu(selection) {
 }
 
 window.addEventListener("message", event => {
-    if (event.source !== window.parent || event.data?.type !== "open_game_in_frame") return;
-    openGameFromStartMenu(event.data.detail).catch(error => {
-        console.error("[Start Menu Game Launch Error]:", error);
-    });
+    if (event.source !== window.parent) return;
+    if (event.data?.type === "open_game_in_frame") {
+        openGameFromStartMenu(event.data.detail).catch(error => {
+            console.error("[Start Menu Game Launch Error]:", error);
+        });
+    } else if (event.data?.type === "open_recent_game_in_frame") {
+        const game = event.data.detail;
+        if (!game || typeof game !== "object" || typeof game.name !== "string") return;
+        openRecentGame(game).catch(error => {
+            console.error("[Recent Game Launch Error]:", error);
+        });
+    }
 });
 
 function applySearchFilter() {
