@@ -4,6 +4,43 @@ const GAMES_APP_URL = '/games.html?v=9';
 const SCREEN_CLOAKING_FULLSCREEN_KEY = 'nebuli-screen-cloaking-fullscreen';
 const SCREEN_CLOAKING_SHORTCUT_KEY = 'nebuli-screen-cloaking-shortcut';
 const DEFAULT_SCREEN_CLOAKING_SHORTCUT = '`';
+const CUSTOM_CURSOR_KEYS = {
+  enabled: 'nebuli-custom-cursor-enabled',
+  preset: 'nebuli-custom-cursor-preset',
+  size: 'nebuli-custom-cursor-size',
+  color: 'nebuli-custom-cursor-color',
+  hoverColor: 'nebuli-custom-cursor-hover-color',
+  glyph: 'nebuli-custom-cursor-glyph',
+  image: 'nebuli-custom-cursor-image',
+  imageName: 'nebuli-custom-cursor-image-name'
+};
+const CUSTOM_CURSOR_PRESETS = ['nebuli', 'classic', 'circle', 'crosshair', 'diamond', 'star', 'heart', 'sparkle', 'ring', 'target', 'smiley', 'custom'];
+const CUSTOM_CURSOR_PATHS = {
+  nebuli: ['M4.037 4.437l15.757 9.117a.5.5 0 0 1-.007.864l-5.999 3.514a.5.5 0 0 0-.182.205l-3.473 6.287a.5.5 0 0 1-.88-.006L4.002 4.932a.5.5 0 0 1 .035-.495z'],
+  classic: ['M4 3.5 20 14l-7 1.4-3.4 6.6L4 3.5Z'],
+  circle: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z'],
+  crosshair: ['M12 3v18', 'M3 12h18', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
+  diamond: ['M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5Z'],
+  star: ['m12 2.5 2.9 6.1 6.7 1-4.8 4.7 1.1 6.7-5.9-3.2-5.9 3.2 1.1-6.7-4.8-4.7 6.7-1L12 2.5Z'],
+  heart: ['M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z'],
+  sparkle: ['M12 2.5c1.2 5.2 2.3 6.3 7.5 7.5-5.2 1.2-6.3 2.3-7.5 7.5-1.2-5.2-2.3-6.3-7.5-7.5 5.2-1.2 6.3-2.3 7.5-7.5Z', 'm19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z'],
+  ring: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z'],
+  target: ['M12 3v4', 'M12 17v4', 'M3 12h4', 'M17 12h4', 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z'],
+  smiley: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M8.5 14a4 4 0 0 0 7 0', 'M8.5 9.5h.01', 'M15.5 9.5h.01']
+};
+let customCursorElement = null;
+let customCursorSvg = null;
+let customCursorGlyph = null;
+let customCursorImage = null;
+let customCursorPointerSupported = false;
+let customCursorPointerActive = false;
+let customCursorFrame = 0;
+let customCursorMouseX = 0;
+let customCursorMouseY = 0;
+let customCursorX = 0;
+let customCursorY = 0;
+let customCursorAngle = 0;
+let customCursorHovering = false;
 const HIDE_HOME_STATUS_KEY = 'nebuli-hide-home-status';
 const HOME_STATUS_KEYS = {
   text: 'nebuli-home-status-text-visible',
@@ -14,6 +51,130 @@ const PRO_LICENSE_HASHES = new Set([
   'e74aee44047586331774643c0dbe094c95c368cf86c7c8156548e47f90f35ea7',
   'd0ba796d91a49164d7f978328fda75baa61323fa9e0f814f5407f9046d2ac011'
 ]);
+
+function getCustomCursorSettings() {
+  const preset = localStorage.getItem(CUSTOM_CURSOR_KEYS.preset);
+  const storedSize = localStorage.getItem(CUSTOM_CURSOR_KEYS.size);
+  const size = storedSize === null ? NaN : Number(storedSize);
+  const color = localStorage.getItem(CUSTOM_CURSOR_KEYS.color);
+  const hoverColor = localStorage.getItem(CUSTOM_CURSOR_KEYS.hoverColor);
+  const image = localStorage.getItem(CUSTOM_CURSOR_KEYS.image) || '';
+  return {
+    enabled: localStorage.getItem(CUSTOM_CURSOR_KEYS.enabled) !== 'false',
+    preset: CUSTOM_CURSOR_PRESETS.includes(preset) ? preset : 'nebuli',
+    size: Number.isFinite(size) ? Math.min(64, Math.max(16, size)) : 28,
+    color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#8a2be2',
+    hoverColor: /^#[0-9a-f]{6}$/i.test(hoverColor || '') ? hoverColor : '#ffd700',
+    glyph: (localStorage.getItem(CUSTOM_CURSOR_KEYS.glyph) || '✦').slice(0, 4),
+    image: /^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(image) ? image : ''
+  };
+}
+
+function renderCustomCursorPreset(preset) {
+  while (customCursorSvg.firstChild) customCursorSvg.removeChild(customCursorSvg.firstChild);
+  (CUSTOM_CURSOR_PATHS[preset] || CUSTOM_CURSOR_PATHS.nebuli).forEach(pathData => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathData);
+    if (preset === 'classic') {
+      path.setAttribute('fill', 'var(--custom-cursor-color)');
+    }
+    customCursorSvg.appendChild(path);
+  });
+}
+
+function applyCustomCursorSettings() {
+  if (!customCursorElement) return;
+  const settings = getCustomCursorSettings();
+  renderCustomCursorPreset(settings.preset);
+  const useImage = settings.preset === 'custom' && Boolean(settings.image);
+  const useGlyph = settings.preset === 'custom' && !useImage;
+  customCursorElement.style.width = `${settings.size}px`;
+  customCursorElement.style.height = `${settings.size}px`;
+  customCursorElement.style.setProperty('--custom-cursor-color', settings.color);
+  customCursorElement.style.setProperty('--custom-cursor-hover-color', settings.hoverColor);
+  customCursorElement.dataset.preset = settings.preset;
+  customCursorSvg.hidden = useImage || useGlyph;
+  customCursorGlyph.hidden = !useGlyph;
+  customCursorImage.hidden = !useImage;
+  if (useGlyph) customCursorGlyph.textContent = settings.glyph || '✦';
+  if (useImage) customCursorImage.src = settings.image;
+  customCursorElement.classList.toggle('hovering', customCursorHovering);
+  document.body.classList.toggle('custom-cursor-active', settings.enabled && customCursorPointerSupported);
+  if (!settings.enabled || !customCursorPointerSupported) {
+    customCursorElement.classList.remove('visible');
+    customCursorPointerActive = false;
+    if (customCursorFrame) cancelAnimationFrame(customCursorFrame);
+    customCursorFrame = 0;
+  }
+}
+
+function animateCustomCursor() {
+  if (!customCursorPointerActive || !customCursorElement) {
+    customCursorFrame = 0;
+    return;
+  }
+  const distanceX = customCursorMouseX - customCursorX;
+  const distanceY = customCursorMouseY - customCursorY;
+  customCursorX += distanceX * 0.15;
+  customCursorY += distanceY * 0.15;
+  if (Math.abs(distanceX) > 0.1 || Math.abs(distanceY) > 0.1) {
+    customCursorAngle = Math.atan2(distanceY, distanceX) * (180 / Math.PI);
+  }
+  const scale = customCursorHovering ? 1.4 : 1;
+  customCursorElement.style.left = `${customCursorX}px`;
+  customCursorElement.style.top = `${customCursorY}px`;
+  customCursorElement.style.transform = `translate(-50%, -50%) rotate(${customCursorAngle}deg) scale(${scale})`;
+  customCursorFrame = requestAnimationFrame(animateCustomCursor);
+}
+
+function initializeCustomCursor() {
+  customCursorElement = document.createElement('div');
+  customCursorElement.id = 'nebuliCustomCursor';
+  customCursorElement.setAttribute('aria-hidden', 'true');
+  customCursorSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  customCursorSvg.setAttribute('viewBox', '0 0 24 24');
+  customCursorSvg.setAttribute('focusable', 'false');
+  customCursorGlyph = document.createElement('span');
+  customCursorGlyph.className = 'custom-cursor-glyph';
+  customCursorImage = document.createElement('img');
+  customCursorImage.alt = '';
+  customCursorElement.append(customCursorSvg, customCursorGlyph, customCursorImage);
+  document.body.appendChild(customCursorElement);
+  const pointerMedia = window.matchMedia('(hover: hover) and (pointer: fine)');
+  customCursorPointerSupported = pointerMedia.matches;
+  pointerMedia.addEventListener('change', event => {
+    customCursorPointerSupported = event.matches;
+    applyCustomCursorSettings();
+  });
+  renderCustomCursorPreset(getCustomCursorSettings().preset);
+  applyCustomCursorSettings();
+
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || !customCursorPointerSupported || localStorage.getItem(CUSTOM_CURSOR_KEYS.enabled) === 'false') return;
+    customCursorMouseX = event.clientX;
+    customCursorMouseY = event.clientY;
+    if (!customCursorPointerActive) {
+      customCursorX = customCursorMouseX;
+      customCursorY = customCursorMouseY;
+      customCursorPointerActive = true;
+      customCursorElement.classList.add('visible');
+    }
+    if (!customCursorFrame) customCursorFrame = requestAnimationFrame(animateCustomCursor);
+  });
+  document.addEventListener('pointerover', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    customCursorHovering = Boolean(target && target.closest('a, button, input, select, textarea, [role="button"], .project-link'));
+    customCursorElement.classList.toggle('hovering', customCursorHovering);
+  });
+  document.addEventListener('pointerout', event => {
+    if (!event.relatedTarget) {
+      customCursorElement.classList.remove('visible');
+      customCursorPointerActive = false;
+    }
+  });
+}
+
+initializeCustomCursor();
 
 let nebuliProActive = false;
 
@@ -2916,6 +3077,7 @@ function loadAllSettings(panel) {
   const bare = localStorage.getItem('bare');
   const backgroundMode = localStorage.getItem(BACKGROUND_MODE_KEY);
   const backgroundColor = localStorage.getItem(BACKGROUND_COLOR_KEY);
+  const customCursorSettings = getCustomCursorSettings();
 
   if (taskbarFullCheckbox) {
     taskbarFullCheckbox.checked = isFull === 'true';
@@ -2953,6 +3115,25 @@ function loadAllSettings(panel) {
   if (bareInput) {
     bareInput.value = bare || DEFAULT_BARE;
   }
+  const customCursorEnabled = panel.querySelector('#customCursorEnabled');
+  const customCursorPreset = panel.querySelector('#customCursorPreset');
+  const customCursorSize = panel.querySelector('#customCursorSize');
+  const customCursorSizeValue = panel.querySelector('#customCursorSizeValue');
+  const customCursorColor = panel.querySelector('#customCursorColor');
+  const customCursorHoverColor = panel.querySelector('#customCursorHoverColor');
+  const customCursorGlyph = panel.querySelector('#customCursorGlyph');
+  const customCursorImageName = panel.querySelector('#customCursorImageName');
+  const removeCustomCursorImage = panel.querySelector('#removeCustomCursorImage');
+  if (customCursorEnabled) customCursorEnabled.checked = customCursorSettings.enabled;
+  if (customCursorPreset) customCursorPreset.value = customCursorSettings.preset;
+  if (customCursorSize) customCursorSize.value = String(customCursorSettings.size);
+  if (customCursorSizeValue) customCursorSizeValue.value = `${customCursorSettings.size} px`;
+  if (customCursorColor) customCursorColor.value = customCursorSettings.color;
+  if (customCursorHoverColor) customCursorHoverColor.value = customCursorSettings.hoverColor;
+  if (customCursorGlyph) customCursorGlyph.value = customCursorSettings.glyph === '✦' && !localStorage.getItem(CUSTOM_CURSOR_KEYS.glyph) ? '' : customCursorSettings.glyph;
+  if (customCursorImageName) customCursorImageName.textContent = localStorage.getItem(CUSTOM_CURSOR_KEYS.imageName) || 'No custom image uploaded.';
+  if (removeCustomCursorImage) removeCustomCursorImage.disabled = !customCursorSettings.image;
+  applyCustomCursorSettings();
   panel.querySelectorAll('.home-status-visibility').forEach(checkbox => {
     checkbox.checked = nebuliProActive && isHomeStatusVisible(checkbox.dataset.homeStatus);
     checkbox.disabled = !nebuliProActive;
@@ -3180,7 +3361,78 @@ function setupSettingsBindings(panel) {
   const screenCloakingStop = panel.querySelector('.screen-cloaking-stop');
   const screenCloakingFullscreen = panel.querySelector('.screen-cloaking-fullscreen');
   const screenCloakingShortcut = panel.querySelector('.screen-cloaking-shortcut');
+  const customCursorEnabled = panel.querySelector('#customCursorEnabled');
+  const customCursorPreset = panel.querySelector('#customCursorPreset');
+  const customCursorSize = panel.querySelector('#customCursorSize');
+  const customCursorColor = panel.querySelector('#customCursorColor');
+  const customCursorHoverColor = panel.querySelector('#customCursorHoverColor');
+  const customCursorGlyph = panel.querySelector('#customCursorGlyph');
+  const customCursorImage = panel.querySelector('#customCursorImage');
+  const customCursorImageName = panel.querySelector('#customCursorImageName');
+  const removeCustomCursorImage = panel.querySelector('#removeCustomCursorImage');
 
+  const saveCustomCursorSettings = () => {
+    if (customCursorEnabled) localStorage.setItem(CUSTOM_CURSOR_KEYS.enabled, customCursorEnabled.checked ? 'true' : 'false');
+    if (customCursorPreset) localStorage.setItem(CUSTOM_CURSOR_KEYS.preset, customCursorPreset.value);
+    if (customCursorSize) localStorage.setItem(CUSTOM_CURSOR_KEYS.size, customCursorSize.value);
+    if (customCursorColor) localStorage.setItem(CUSTOM_CURSOR_KEYS.color, customCursorColor.value);
+    if (customCursorHoverColor) localStorage.setItem(CUSTOM_CURSOR_KEYS.hoverColor, customCursorHoverColor.value);
+    if (customCursorGlyph) localStorage.setItem(CUSTOM_CURSOR_KEYS.glyph, customCursorGlyph.value.trim().slice(0, 4) || '✦');
+    const sizeValue = panel.querySelector('#customCursorSizeValue');
+    if (sizeValue && customCursorSize) sizeValue.value = `${customCursorSize.value} px`;
+    applyCustomCursorSettings();
+  };
+  if (customCursorEnabled) customCursorEnabled.addEventListener('change', saveCustomCursorSettings);
+  if (customCursorPreset) customCursorPreset.addEventListener('change', saveCustomCursorSettings);
+  if (customCursorSize) customCursorSize.addEventListener('input', saveCustomCursorSettings);
+  if (customCursorColor) customCursorColor.addEventListener('input', saveCustomCursorSettings);
+  if (customCursorHoverColor) customCursorHoverColor.addEventListener('input', saveCustomCursorSettings);
+  if (customCursorGlyph) customCursorGlyph.addEventListener('input', saveCustomCursorSettings);
+  if (customCursorImage) {
+    customCursorImage.addEventListener('change', () => {
+      const file = customCursorImage.files && customCursorImage.files[0];
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type) || file.size > 256 * 1024) {
+        alert('Choose a PNG, JPEG, GIF, or WebP image up to 256 KB.');
+        customCursorImage.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        if (typeof reader.result !== 'string' || !/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(reader.result)) {
+          alert('The selected cursor image could not be read.');
+          return;
+        }
+        try {
+          localStorage.setItem(CUSTOM_CURSOR_KEYS.image, reader.result);
+          localStorage.setItem(CUSTOM_CURSOR_KEYS.imageName, file.name);
+          localStorage.setItem(CUSTOM_CURSOR_KEYS.preset, 'custom');
+          if (customCursorPreset) customCursorPreset.value = 'custom';
+          if (customCursorImageName) customCursorImageName.textContent = file.name;
+          if (removeCustomCursorImage) removeCustomCursorImage.disabled = false;
+          applyCustomCursorSettings();
+        } catch (error) {
+          console.error('Could not save the custom cursor image:', error);
+          alert('The cursor image could not be saved in this browser. Please choose a smaller image.');
+        }
+      });
+      reader.addEventListener('error', () => {
+        console.error('Could not read the selected custom cursor image.');
+        alert('The selected cursor image could not be read.');
+      });
+      reader.readAsDataURL(file);
+    });
+  }
+  if (removeCustomCursorImage) {
+    removeCustomCursorImage.addEventListener('click', () => {
+      localStorage.removeItem(CUSTOM_CURSOR_KEYS.image);
+      localStorage.removeItem(CUSTOM_CURSOR_KEYS.imageName);
+      if (customCursorImage) customCursorImage.value = '';
+      if (customCursorImageName) customCursorImageName.textContent = 'No custom image uploaded.';
+      removeCustomCursorImage.disabled = true;
+      applyCustomCursorSettings();
+    });
+  }
   if (screenCloakingStart) screenCloakingStart.addEventListener('click', startScreenCloaking);
   if (screenCloakingStop) screenCloakingStop.addEventListener('click', stopScreenCloaking);
   if (screenCloakingFullscreen) {
@@ -3327,6 +3579,7 @@ function setupSettingsBindings(panel) {
       localStorage.removeItem('bare');
       localStorage.removeItem(SCREEN_CLOAKING_FULLSCREEN_KEY);
       localStorage.removeItem(SCREEN_CLOAKING_SHORTCUT_KEY);
+      Object.values(CUSTOM_CURSOR_KEYS).forEach(key => localStorage.removeItem(key));
       localStorage.removeItem(HIDE_HOME_STATUS_KEY);
       Object.values(HOME_STATUS_KEYS).forEach(key => localStorage.removeItem(key));
 
