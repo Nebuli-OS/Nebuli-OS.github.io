@@ -1,0 +1,74 @@
+body.custom-cursor-active,
+body.custom-cursor-active * {
+  cursor: none !important;
+}
+
+#nebuliCustomCursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px var(--custom-cursor-color));
+  transform-origin: center center;
+  will-change: transform, left, top;
+  transition: filter 0.3s ease, opacity 0.12s ease;
+}
+
+#nebuliCustomCursor.visible {
+  opacity: 1;
+}
+
+#nebuliCustomCursor.hovering {
+  filter: drop-shadow(0 0 12px var(--custom-cursor-hover-color));
+}
+
+#nebuliCustomCursor svg,
+#nebuliCustomCursor img,
+#nebuliCustomCursor .custom-cursor-glyph {
+  width: 100%;
+  height: 100%;
+}
+
+#nebuliCustomCursor svg {
+  fill: none;
+  stroke: var(--custom-cursor-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.3s ease;
+}
+
+#nebuliCustomCursor.hovering svg {
+  stroke: var(--custom-cursor-hover-color);
+}
+
+#nebuliCustomCursor.hovering[data-preset="classic"] path {
+  fill: var(--custom-cursor-hover-color);
+}
+
+#nebuliCustomCursor img {
+  object-fit: contain;
+}
+
+#nebuliCustomCursor .custom-cursor-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--custom-cursor-color);
+  font-size: 0.9em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#nebuliCustomCursor.hovering .custom-cursor-glyph {
+  color: var(--custom-cursor-hover-color);
+}
+
+#nebuliCustomCursor [hidden] {
+  display: none;
+}

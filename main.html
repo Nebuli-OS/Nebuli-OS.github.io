@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="/assets/main/style.css?v=20">
+<link rel="stylesheet" href="/assets/main/style.css?v=21">
+<link rel="stylesheet" href="/assets/main/custom-cursor.css?v=1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NebuliOS</title>
 </head>
@@ -65,7 +66,7 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
       <i></i><i></i><i></i>
     </span>
     <span class="island-equalizer" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span id="islandCollapsedNotificationGlyph" aria-hidden="true"><i></i></span>
+    <span id="islandCollapsedNotificationGlyph" aria-hidden="true"><img src="/assets/img/noti.svg" alt=""></span>
   </button>
   <div id="islandContent" aria-live="polite">
     <div id="islandNotificationCard" hidden>
@@ -483,7 +484,8 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </button>
 </div>
 
-<script src="/assets/main/script.js?v=11"></script>
+<script src="/assets/main/custom-cursor.js?v=2"></script>
+<script src="/assets/main/script.js?v=13"></script>
 <script src="/assets/main/dynamic-island.js?v=8"></script>
 </body>
 </html>

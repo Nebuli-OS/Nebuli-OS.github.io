@@ -557,7 +557,7 @@ body.sidebar-collapsed #input-area {
 }
 
 #prompt {
-    width: 100%;
+    width: calc(100% - 52px);
     display: block;
     background: transparent;
     border: none;
@@ -567,8 +567,35 @@ body.sidebar-collapsed #input-area {
     font-family: inherit;
     font-size: 14px;
     line-height: 1.4;
-    padding: 15px 58px 15px 22px;
-    overflow-y: hidden;
+    padding: 15px 6px 15px 22px;
+    max-height: calc(2.8em + 30px);
+    overflow-y: auto;
+    scrollbar-color: var(--gold) transparent;
+    scrollbar-width: thin;
+}
+
+#prompt::-webkit-scrollbar {
+    width: 8px;
+}
+
+#prompt::-webkit-scrollbar-button,
+#prompt::-webkit-scrollbar-button:vertical:decrement,
+#prompt::-webkit-scrollbar-button:vertical:increment,
+#prompt::-webkit-scrollbar-button:single-button:vertical:decrement,
+#prompt::-webkit-scrollbar-button:single-button:vertical:increment {
+    display: none !important;
+    width: 0;
+    height: 0;
+    background: transparent;
+}
+
+#prompt::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#prompt::-webkit-scrollbar-thumb {
+    background: var(--gold);
+    border-radius: 8px;
 }
 
 #prompt::placeholder {
@@ -856,7 +883,8 @@ function addCopyButtons(container) {
 
 function autoResizeTextarea() {
     promptInput.style.height = 'auto';
-    promptInput.style.height = promptInput.scrollHeight + 'px';
+    const maxHeight = parseFloat(getComputedStyle(promptInput).maxHeight);
+    promptInput.style.height = Math.min(promptInput.scrollHeight, maxHeight) + 'px';
 }
 
 function isNearBottom() {

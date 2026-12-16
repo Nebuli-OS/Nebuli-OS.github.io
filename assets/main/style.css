@@ -1912,23 +1912,16 @@ body {
   display: none;
   width: 44px;
   height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 50%;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(167, 137, 255, 0.18));
-  box-shadow: inset 0 1px 8px rgba(255, 255, 255, 0.12), 0 5px 18px rgba(103, 76, 190, 0.32);
   transform: translate(-50%, -50%);
 }
 
-#islandCollapsedNotificationGlyph i {
+#islandCollapsedNotificationGlyph img {
   position: absolute;
-  top: 8px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border: 2px solid rgba(34, 26, 54, 0.72);
-  border-radius: 50%;
-  background: #ff6f91;
-  box-shadow: 0 0 8px rgba(255, 111, 145, 0.8);
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
 }
 
 .nebuli-island.notification-active:not(.expanded) #islandCollapsedNotificationGlyph {
@@ -2386,81 +2379,6 @@ body {
   .nebuli-island {
     transition: opacity 150ms ease;
   }
-}
-
-body.custom-cursor-active,
-body.custom-cursor-active * {
-  cursor: none !important;
-}
-
-#nebuliCustomCursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2147483647;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  opacity: 0;
-  filter: drop-shadow(0 0 8px var(--custom-cursor-color));
-  transform-origin: center center;
-  will-change: transform, left, top;
-  transition: filter 0.3s ease, opacity 0.12s ease;
-}
-
-#nebuliCustomCursor.visible {
-  opacity: 1;
-}
-
-#nebuliCustomCursor.hovering {
-  filter: drop-shadow(0 0 12px var(--custom-cursor-hover-color));
-}
-
-#nebuliCustomCursor svg,
-#nebuliCustomCursor img,
-#nebuliCustomCursor .custom-cursor-glyph {
-  width: 100%;
-  height: 100%;
-}
-
-#nebuliCustomCursor svg {
-  fill: none;
-  stroke: var(--custom-cursor-color);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke 0.3s ease;
-}
-
-#nebuliCustomCursor.hovering svg {
-  stroke: var(--custom-cursor-hover-color);
-}
-
-#nebuliCustomCursor.hovering[data-preset="classic"] path {
-  fill: var(--custom-cursor-hover-color);
-}
-
-#nebuliCustomCursor img {
-  object-fit: contain;
-}
-
-#nebuliCustomCursor .custom-cursor-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--custom-cursor-color);
-  font-size: 0.9em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-#nebuliCustomCursor.hovering .custom-cursor-glyph {
-  color: var(--custom-cursor-hover-color);
-}
-
-#nebuliCustomCursor [hidden] {
-  display: none;
 }
 
 .custom-cursor-image-actions {
