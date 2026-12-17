@@ -255,6 +255,40 @@
       background: color-mix(in srgb, var(--root-shell-color) 84%, var(--root-shell-foreground)) !important;
       border-color: color-mix(in srgb, var(--root-shell-foreground) 36%, transparent) !important;
     }
+    .panel.settings-page input[type="range"] {
+      flex: 1;
+      margin-left: 16px;
+      accent-color: var(--root-shell-foreground);
+    }
+    .panel.settings-page input[type="color"] {
+      width: 52px;
+      height: 36px;
+      padding: 2px;
+      cursor: pointer;
+    }
+    .custom-cursor-image-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+    .custom-cursor-image-actions button {
+      padding: 8px 12px;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 36%, transparent);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--root-shell-color) 84%, var(--root-shell-foreground));
+      cursor: pointer;
+    }
+    .custom-cursor-image-actions button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .custom-cursor-help {
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: 0.7;
+    }
     .panel.settings-page input[type="checkbox"] { accent-color: var(--root-shell-foreground); }
     .panel.settings-page .settings-pill.active { color: var(--root-shell-color) !important; }
     .panel.settings-page #resetAllSettingsBtn {
@@ -378,9 +412,60 @@
   <div id="settingsTemplate" style="display: none;">
     <div id="settingsPills" style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
       <button class="settings-pill active" data-section="main">Main Settings</button>
+      <button class="settings-pill" data-section="cursor">Cursor Settings</button>
       <button class="settings-pill" data-section="appearance">Appearance</button>
       <button class="settings-pill" data-section="sidebar-settings">Sidebar Settings</button>
       <button class="settings-pill" data-section="screen-cloaking">Screen Cloaking</button>
+    </div>
+
+    <div class="settings-section" data-section-content="cursor" style="display: none;">
+      <div>Cursor Settings</div>
+      <label for="customCursorEnabled">
+        <span>Enable custom cursor</span>
+        <input type="checkbox" id="customCursorEnabled">
+      </label>
+      <label for="customCursorPreset">
+        <span>Cursor preset</span>
+        <select id="customCursorPreset">
+          <option value="nebuli">Nebuli Arrow (Default)</option>
+          <option value="classic">Classic Arrow</option>
+          <option value="circle">Circle</option>
+          <option value="crosshair">Crosshair</option>
+          <option value="diamond">Diamond</option>
+          <option value="star">Star</option>
+          <option value="heart">Heart</option>
+          <option value="sparkle">Sparkle</option>
+          <option value="ring">Double Ring</option>
+          <option value="target">Target</option>
+          <option value="smiley">Smiley</option>
+          <option value="custom">Custom Glyph or Image</option>
+        </select>
+      </label>
+      <label for="customCursorSize">
+        <span>Cursor size <output id="customCursorSizeValue">28 px</output></span>
+        <input type="range" id="customCursorSize" min="16" max="64" value="28">
+      </label>
+      <label for="customCursorColor">
+        <span>Cursor color</span>
+        <input type="color" id="customCursorColor" value="#8a2be2">
+      </label>
+      <label for="customCursorHoverColor">
+        <span>Hover color</span>
+        <input type="color" id="customCursorHoverColor" value="#ffd700">
+      </label>
+      <label for="customCursorGlyph">
+        <span>Custom glyph (emoji or text)</span>
+        <input type="text" id="customCursorGlyph" maxlength="4" placeholder="e.g. ✦" autocomplete="off">
+      </label>
+      <label for="customCursorImage">
+        <span>Upload custom cursor image</span>
+        <input type="file" id="customCursorImage" accept="image/png,image/jpeg,image/gif,image/webp">
+      </label>
+      <div class="custom-cursor-image-actions">
+        <span id="customCursorImageName">No custom image uploaded.</span>
+        <button type="button" id="removeCustomCursorImage">Remove image</button>
+      </div>
+      <p class="custom-cursor-help">Custom images are stored in this browser. Use images up to 256 KB. On touch devices the system cursor is preserved.</p>
     </div>
 
     <div class="settings-section" data-section-content="main">
@@ -817,6 +902,26 @@
         button.style.backgroundColor = color
         button.setAttribute('aria-pressed', String(color === (localStorage.getItem(ROOT_SHELL_COLOR_KEY) || DEFAULT_ROOT_SHELL_COLOR)))
       })
+      const customCursorSettings = getCustomCursorSettings()
+      const customCursorEnabled = panel.querySelector('#customCursorEnabled')
+      const customCursorPreset = panel.querySelector('#customCursorPreset')
+      const customCursorSize = panel.querySelector('#customCursorSize')
+      const customCursorSizeValue = panel.querySelector('#customCursorSizeValue')
+      const customCursorColor = panel.querySelector('#customCursorColor')
+      const customCursorHoverColor = panel.querySelector('#customCursorHoverColor')
+      const customCursorGlyph = panel.querySelector('#customCursorGlyph')
+      const customCursorImageName = panel.querySelector('#customCursorImageName')
+      const removeCustomCursorImage = panel.querySelector('#removeCustomCursorImage')
+      if (customCursorEnabled) customCursorEnabled.checked = customCursorSettings.enabled
+      if (customCursorPreset) customCursorPreset.value = customCursorSettings.preset
+      if (customCursorSize) customCursorSize.value = String(customCursorSettings.size)
+      if (customCursorSizeValue) customCursorSizeValue.value = `${customCursorSettings.size} px`
+      if (customCursorColor) customCursorColor.value = customCursorSettings.color
+      if (customCursorHoverColor) customCursorHoverColor.value = customCursorSettings.hoverColor
+      if (customCursorGlyph) customCursorGlyph.value = customCursorSettings.glyph === '✦' && !localStorage.getItem('nebuli-custom-cursor-glyph') ? '' : customCursorSettings.glyph
+      if (customCursorImageName) customCursorImageName.textContent = localStorage.getItem('nebuli-custom-cursor-image-name') || 'No custom image uploaded.'
+      if (removeCustomCursorImage) removeCustomCursorImage.disabled = !customCursorSettings.image
+      applyCustomCursorSettings()
     }
 
     function saveAllSettings(panel) {
@@ -841,12 +946,85 @@
       const wispInput = panel.querySelector('#wispInput')
       const bareInput = panel.querySelector('#bareInput')
       const modeSwitchInput = panel.querySelector('#modeSwitchInput')
+      const customCursorEnabled = panel.querySelector('#customCursorEnabled')
+      const customCursorPreset = panel.querySelector('#customCursorPreset')
+      const customCursorSize = panel.querySelector('#customCursorSize')
+      const customCursorSizeValue = panel.querySelector('#customCursorSizeValue')
+      const customCursorColor = panel.querySelector('#customCursorColor')
+      const customCursorHoverColor = panel.querySelector('#customCursorHoverColor')
+      const customCursorGlyph = panel.querySelector('#customCursorGlyph')
+      const customCursorImage = panel.querySelector('#customCursorImage')
+      const customCursorImageName = panel.querySelector('#customCursorImageName')
+      const removeCustomCursorImage = panel.querySelector('#removeCustomCursorImage')
       const screenCloakingStart = panel.querySelector('.screen-cloaking-start')
       const screenCloakingStop = panel.querySelector('.screen-cloaking-stop')
       const screenCloakingFullscreen = panel.querySelector('.screen-cloaking-fullscreen')
       const screenCloakingShortcut = panel.querySelector('.screen-cloaking-shortcut')
       const sidebarPosition = panel.querySelector('#sidebarPositionInput')
       const sidebarIconsOnly = panel.querySelector('#sidebarIconsOnlyInput')
+
+      const saveCustomCursorSettings = () => {
+        if (customCursorEnabled) localStorage.setItem('nebuli-custom-cursor-enabled', customCursorEnabled.checked ? 'true' : 'false')
+        if (customCursorPreset) localStorage.setItem('nebuli-custom-cursor-preset', customCursorPreset.value)
+        if (customCursorSize) localStorage.setItem('nebuli-custom-cursor-size', customCursorSize.value)
+        if (customCursorColor) localStorage.setItem('nebuli-custom-cursor-color', customCursorColor.value)
+        if (customCursorHoverColor) localStorage.setItem('nebuli-custom-cursor-hover-color', customCursorHoverColor.value)
+        if (customCursorGlyph) localStorage.setItem('nebuli-custom-cursor-glyph', customCursorGlyph.value.trim().slice(0, 4) || '✦')
+        if (customCursorSizeValue && customCursorSize) customCursorSizeValue.value = `${customCursorSize.value} px`
+        applyCustomCursorSettings()
+      }
+
+      if (customCursorEnabled) customCursorEnabled.addEventListener('change', saveCustomCursorSettings)
+      if (customCursorPreset) customCursorPreset.addEventListener('change', saveCustomCursorSettings)
+      if (customCursorSize) customCursorSize.addEventListener('input', saveCustomCursorSettings)
+      if (customCursorColor) customCursorColor.addEventListener('input', saveCustomCursorSettings)
+      if (customCursorHoverColor) customCursorHoverColor.addEventListener('input', saveCustomCursorSettings)
+      if (customCursorGlyph) customCursorGlyph.addEventListener('input', saveCustomCursorSettings)
+      if (customCursorImage) {
+        customCursorImage.addEventListener('change', () => {
+          const file = customCursorImage.files && customCursorImage.files[0]
+          if (!file) return
+          if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type) || file.size > 256 * 1024) {
+            alert('Choose a PNG, JPEG, GIF, or WebP image up to 256 KB.')
+            customCursorImage.value = ''
+            return
+          }
+          const reader = new FileReader()
+          reader.addEventListener('load', () => {
+            if (typeof reader.result !== 'string' || !/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(reader.result)) {
+              alert('The selected cursor image could not be read.')
+              return
+            }
+            try {
+              localStorage.setItem('nebuli-custom-cursor-image', reader.result)
+              localStorage.setItem('nebuli-custom-cursor-image-name', file.name)
+              localStorage.setItem('nebuli-custom-cursor-preset', 'custom')
+              if (customCursorPreset) customCursorPreset.value = 'custom'
+              if (customCursorImageName) customCursorImageName.textContent = file.name
+              if (removeCustomCursorImage) removeCustomCursorImage.disabled = false
+              applyCustomCursorSettings()
+            } catch (error) {
+              console.error('Could not save the custom cursor image:', error)
+              alert('The cursor image could not be saved in this browser. Please choose a smaller image.')
+            }
+          })
+          reader.addEventListener('error', () => {
+            console.error('Could not read the selected custom cursor image.')
+            alert('The selected cursor image could not be read.')
+          })
+          reader.readAsDataURL(file)
+        })
+      }
+      if (removeCustomCursorImage) {
+        removeCustomCursorImage.addEventListener('click', () => {
+          localStorage.removeItem('nebuli-custom-cursor-image')
+          localStorage.removeItem('nebuli-custom-cursor-image-name')
+          if (customCursorImage) customCursorImage.value = ''
+          if (customCursorImageName) customCursorImageName.textContent = 'No custom image uploaded.'
+          removeCustomCursorImage.disabled = true
+          applyCustomCursorSettings()
+        })
+      }
 
       if (screenCloakingStart) screenCloakingStart.addEventListener('click', startScreenCloaking)
       if (screenCloakingStop) screenCloakingStop.addEventListener('click', stopScreenCloaking)
@@ -922,6 +1100,14 @@
           localStorage.removeItem(ROOT_SHELL_COLOR_KEY)
           localStorage.removeItem(ROOT_SIDEBAR_POSITION_KEY)
           localStorage.removeItem(ROOT_SIDEBAR_ICONS_ONLY_KEY)
+          localStorage.removeItem('nebuli-custom-cursor-enabled')
+          localStorage.removeItem('nebuli-custom-cursor-preset')
+          localStorage.removeItem('nebuli-custom-cursor-size')
+          localStorage.removeItem('nebuli-custom-cursor-color')
+          localStorage.removeItem('nebuli-custom-cursor-hover-color')
+          localStorage.removeItem('nebuli-custom-cursor-glyph')
+          localStorage.removeItem('nebuli-custom-cursor-image')
+          localStorage.removeItem('nebuli-custom-cursor-image-name')
 
           loadAllSettings(panel)
           applyRootAppearance()
