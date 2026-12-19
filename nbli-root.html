@@ -116,7 +116,7 @@
         flex-direction: column;
         gap: 0;
         font-size: 16px;
-        overflow-y: auto;
+        overflow: hidden;
         position: absolute;
         inset: 0;
     }
@@ -361,6 +361,305 @@
       background: color-mix(in srgb, var(--root-shell-foreground) 12%, transparent);
       border-radius: 12px;
     }
+    .settings-layout {
+      display: grid !important;
+      grid-template-columns: minmax(210px, 265px) minmax(0, 1fr);
+      gap: 0;
+      width: calc(100% + 40px);
+      height: calc(100% + 40px);
+      min-height: 0;
+      margin: -20px;
+    }
+    .settings-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+      padding: 18px 14px;
+      overflow: auto;
+      background: rgba(255, 255, 255, 0.025);
+      backdrop-filter: blur(40px) grayscale(100%);
+      -webkit-backdrop-filter: blur(40px) grayscale(100%);
+      border-right: 1px solid color-mix(in srgb, var(--root-shell-foreground) 18%, transparent);
+    }
+    .settings-sidebar-title { font-size: 24px; font-weight: 650; }
+    .settings-visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .panel.settings-page .settings-search {
+      display: block !important;
+      padding: 0 !important;
+      border: 0 !important;
+      cursor: text !important;
+    }
+    .panel.settings-page .settings-search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 34%, transparent);
+      border-radius: 6px;
+      outline: none;
+      background: color-mix(in srgb, var(--root-shell-color) 84%, var(--root-shell-foreground));
+      color: var(--root-shell-foreground);
+      font: inherit;
+    }
+    .panel.settings-page .settings-search-input:focus {
+      border-color: #8b78ff;
+      box-shadow: 0 0 0 1px #8b78ff;
+    }
+    .panel.settings-page .settings-search-input::placeholder {
+      color: color-mix(in srgb, var(--root-shell-foreground) 62%, transparent);
+    }
+    .settings-search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 250px;
+      padding: 5px;
+      overflow: auto;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 22%, transparent);
+      border-radius: 7px;
+      background: rgba(20, 20, 20, 0.4);
+      backdrop-filter: blur(34px) saturate(180%);
+      -webkit-backdrop-filter: blur(34px) saturate(180%);
+    }
+    .settings-search-results[hidden] { display: none; }
+    .panel.settings-page .settings-search-result {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--root-shell-foreground);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+    .panel.settings-page .settings-search-result:hover,
+    .panel.settings-page .settings-search-result:focus-visible {
+      background: color-mix(in srgb, var(--root-shell-foreground) 12%, transparent);
+      outline: none;
+    }
+    .settings-search-result small { opacity: 0.68; font-size: 11px; }
+    .settings-search-empty { padding: 8px 10px; opacity: 0.68; font-size: 12px; }
+    #settingsPills {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .settings-nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .panel.settings-page .settings-category-button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+    }
+    .panel.settings-page .settings-category-button:hover,
+    .panel.settings-page .settings-category-button:focus-visible,
+    .panel.settings-page .settings-category-button.active {
+      background: color-mix(in srgb, var(--root-shell-foreground) 10%, transparent);
+      outline: none;
+    }
+    .settings-category-button img { width: 18px; height: 18px; }
+    .panel.settings-page .settings-category-button::after {
+      content: "›";
+      margin-left: auto;
+      font-size: 20px;
+      font-weight: 400;
+      transition: transform 160ms ease;
+    }
+    .settings-nav-group.expanded .settings-category-button::after { transform: rotate(90deg); }
+    .panel.settings-page .settings-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 8px 6px 17px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--root-shell-foreground);
+      text-align: left;
+      font: inherit;
+      font-size: 13px;
+      white-space: normal;
+    }
+    .settings-pill img { width: 17px; height: 17px; flex: 0 0 17px; }
+    .panel.settings-page .settings-pill:hover {
+      background: color-mix(in srgb, var(--root-shell-foreground) 10%, transparent);
+      border-color: transparent;
+    }
+    .panel.settings-page .settings-pill.active {
+      position: relative;
+      background: color-mix(in srgb, var(--root-shell-foreground) 15%, transparent);
+      color: var(--root-shell-foreground) !important;
+      border-color: transparent;
+    }
+    .panel.settings-page .settings-pill.active::before {
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 3px;
+      background: #8b78ff;
+      content: "";
+    }
+    .settings-nav-group:not(.expanded) .settings-pill { display: none; }
+    .settings-nav-group[hidden],
+    .settings-pill[hidden] { display: none !important; }
+    .settings-content {
+      min-width: 0;
+      min-height: 0;
+      padding: 26px clamp(18px, 4vw, 52px);
+      overflow: auto;
+    }
+    .settings-content .settings-section { padding: 0 !important; border: 0 !important; }
+    .settings-category-page { min-height: 100%; }
+    .settings-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 14px;
+      margin-bottom: 30px;
+    }
+    .panel.settings-page .settings-card {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr) 18px;
+      align-items: start;
+      gap: 14px;
+      min-height: 112px;
+      padding: 18px;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 20%, transparent);
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--root-shell-foreground) 7%, transparent);
+      color: var(--root-shell-foreground);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+    }
+    .panel.settings-page .settings-card:hover,
+    .panel.settings-page .settings-card:focus-visible {
+      border-color: color-mix(in srgb, var(--root-shell-foreground) 36%, transparent);
+      background: color-mix(in srgb, var(--root-shell-foreground) 13%, transparent);
+      outline: none;
+      transform: translateY(-1px);
+    }
+    .settings-card > img { width: 26px; height: 26px; margin-top: 1px; }
+    .settings-card > span:nth-child(2) { display: flex; flex-direction: column; gap: 8px; }
+    .settings-card strong { font-size: 15px; font-weight: 650; }
+    .settings-card small { opacity: 0.68; font-size: 12px; line-height: 1.45; }
+    .settings-card-arrow { align-self: center; opacity: 0.68; font-size: 24px; }
+    .settings-category-switcher {
+      padding-top: 22px;
+      border-top: 1px solid color-mix(in srgb, var(--root-shell-foreground) 20%, transparent);
+    }
+    .settings-category-switcher h2 { margin: 0 0 8px; font-size: 20px; font-weight: 650; }
+    .panel.settings-page .settings-section-title {
+      margin: 0 0 20px;
+      font-size: 27px;
+      font-weight: 650;
+    }
+    .settings-description {
+      margin: -7px 0 20px;
+      opacity: 0.75;
+      line-height: 1.5;
+    }
+    .settings-mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: fit-content;
+      padding: 18px 20px;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 18%, transparent);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--root-shell-foreground) 6%, transparent);
+      font-weight: 600;
+    }
+    .panel.settings-page .settings-mode-switch .mode-switch-toggle {
+      position: relative !important;
+      display: inline-block !important;
+      width: 52px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+    }
+    .settings-mode-switch .mode-switch-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .settings-mode-switch .mode-switch-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 52px;
+      height: 28px;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+    .settings-mode-switch .mode-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--root-shell-foreground);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: transform 0.25s ease;
+    }
+    .keyboard-shortcuts-list kbd {
+      padding: 5px 9px;
+      border: 1px solid color-mix(in srgb, var(--root-shell-foreground) 30%, transparent);
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--root-shell-foreground) 8%, transparent);
+      color: var(--root-shell-foreground);
+      font: inherit;
+      font-size: 13px;
+    }
+    @media (max-width: 700px) {
+      .settings-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+      .settings-sidebar {
+        gap: 11px;
+        padding: 14px;
+        border-right: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--root-shell-foreground) 18%, transparent);
+      }
+      #settingsPills { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; }
+      .settings-content { padding: 20px 15px; }
+    }
   </style>
 </head>
 <body>
@@ -410,16 +709,99 @@
   <div id="iframeContainer"></div>
 
   <div id="settingsTemplate" style="display: none;">
-    <div id="settingsPills" style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
-      <button class="settings-pill active" data-section="main">Main Settings</button>
-      <button class="settings-pill" data-section="cursor">Cursor Settings</button>
-      <button class="settings-pill" data-section="appearance">Appearance</button>
-      <button class="settings-pill" data-section="sidebar-settings">Sidebar Settings</button>
-      <button class="settings-pill" data-section="screen-cloaking">Screen Cloaking</button>
-    </div>
+    <aside class="settings-sidebar">
+      <div class="settings-sidebar-title">Settings</div>
+      <label class="settings-search">
+        <span class="settings-visually-hidden">Search settings</span>
+        <input type="search" class="settings-search-input" placeholder="Find a setting" autocomplete="off">
+      </label>
+      <div class="settings-search-results" hidden></div>
+      <nav id="settingsPills" aria-label="Settings categories">
+        <div class="settings-nav-group" data-settings-group="main">
+            <button type="button" class="settings-category-button active" data-category="main" aria-expanded="false"><img src="/assets/img/settings/main.svg" alt="">Main Settings</button>
+          <button class="settings-pill" data-section="proxy" data-search="proxy type wisp bare server" hidden><img src="/assets/img/settings/px.svg" alt="">Proxy Settings</button>
+          <button class="settings-pill" data-section="shortcuts" data-search="shortcuts keyboard alt" hidden><img src="/assets/img/settings/shortcuts.svg" alt="">Shortcuts</button>
+        </div>
+        <div class="settings-nav-group" data-settings-group="appearance">
+          <button type="button" class="settings-category-button" data-category="appearance" aria-expanded="false"><img src="/assets/img/settings/appearance.svg" alt="">Appearance</button>
+          <button class="settings-pill" data-section="cursor" data-search="cursor settings size color image" hidden><img src="/assets/img/settings/cursor.svg" alt="">Cursor Settings</button>
+          <button class="settings-pill" data-section="theme" data-search="theme background shell color" hidden><img src="/assets/img/settings/theme.svg" alt="">Theme</button>
+          <button class="settings-pill" data-section="sidebar-settings" data-search="sidebar taskbar settings position icons" hidden><img src="/assets/img/settings/taskbar.svg" alt="">Sidebar Settings</button>
+        </div>
+        <div class="settings-nav-group" data-settings-group="privacy">
+          <button type="button" class="settings-category-button" data-category="privacy" aria-expanded="false"><img src="/assets/img/settings/privacy.svg" alt="">Privacy</button>
+          <button class="settings-pill" data-section="screen-cloaking" data-search="screen cloaking privacy share display" hidden><img src="/assets/img/settings/cloak.svg" alt="">Screen Cloaking</button>
+        </div>
+      </nav>
+    </aside>
+    <main class="settings-content">
+
+    <section class="settings-category-page" data-section-content="category-home" style="display: none;">
+      <h1 class="settings-section-title">Settings</h1>
+    </section>
+
+    <section class="settings-category-page" data-section-content="category-main">
+      <h1 class="settings-section-title">Main Settings</h1>
+      <div class="settings-card-grid">
+        <button type="button" class="settings-card" data-open-section="proxy">
+          <img src="/assets/img/settings/px.svg" alt="">
+          <span><strong>Proxy Settings</strong><small>Choose the proxy type and configure Wisp and Bare servers.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="settings-card" data-open-section="shortcuts">
+          <img src="/assets/img/settings/shortcuts.svg" alt="">
+          <span><strong>Shortcuts</strong><small>View the keyboard shortcut for opening this page.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <section class="settings-category-switcher" data-search="root os mode switcher">
+        <h2>Root/OS Switcher</h2>
+        <p class="settings-description">Switch between Nebuli OS mode and Root mode.</p>
+        <div class="settings-mode-switch">
+          <span id="modeSwitchOsLabel">OS Mode</span>
+          <label class="mode-switch-toggle">
+            <input type="checkbox" id="modeSwitchInput" class="mode-switch-input">
+            <span class="mode-switch-track"><span class="mode-switch-thumb"></span></span>
+          </label>
+          <span id="modeSwitchRootLabel">Root Mode</span>
+        </div>
+      </section>
+    </section>
+
+    <section class="settings-category-page" data-section-content="category-appearance" style="display: none;">
+      <h1 class="settings-section-title">Appearance</h1>
+      <div class="settings-card-grid">
+        <button type="button" class="settings-card" data-open-section="cursor">
+          <img src="/assets/img/settings/cursor.svg" alt="">
+          <span><strong>Cursor Settings</strong><small>Customize the pointer style, size, and color.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="settings-card" data-open-section="theme">
+          <img src="/assets/img/settings/theme.svg" alt="">
+          <span><strong>Theme</strong><small>Choose a shell theme color.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="settings-card" data-open-section="sidebar-settings">
+          <img src="/assets/img/settings/taskbar.svg" alt="">
+          <span><strong>Sidebar Settings</strong><small>Change sidebar position and button appearance.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="settings-category-page" data-section-content="category-privacy" style="display: none;">
+      <h1 class="settings-section-title">Privacy</h1>
+      <div class="settings-card-grid">
+        <button type="button" class="settings-card" data-open-section="screen-cloaking">
+          <img src="/assets/img/settings/cloak.svg" alt="">
+          <span><strong>Screen Cloaking</strong><small>Configure screen sharing and display cloaking.</small></span>
+          <span class="settings-card-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
 
     <div class="settings-section" data-section-content="cursor" style="display: none;">
-      <div>Cursor Settings</div>
+      <div class="settings-section-title">Cursor Settings</div>
       <label for="customCursorEnabled">
         <span>Enable custom cursor</span>
         <input type="checkbox" id="customCursorEnabled">
@@ -468,10 +850,10 @@
       <p class="custom-cursor-help">Custom images are stored in this browser. Use images up to 256 KB. On touch devices the system cursor is preserved.</p>
     </div>
 
-    <div class="settings-section" data-section-content="main">
-      <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #111;">Main Settings</div>
+    <div class="settings-section" data-section-content="proxy" style="display: none;">
+      <div class="settings-section-title">Proxy Settings</div>
       <label for="pSelect" class="notranslate">
-        <span>Select Proxy:</span>
+        <span>Proxy Type:</span>
         <select id="pSelect" aria-describedby="pDesc">
           <option value="light" class="notranslate">Light</option>
           <option value="sonic" class="notranslate">Sonic</option>
@@ -492,28 +874,15 @@
         </label>
       </div>
 
-      <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
-        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0;">
-          <span id="modeSwitchOsLabel" style="font-size: 13px; color: #111; font-weight: 600;">OS Mode</span>
-          <label class="mode-switch-toggle" style="position: relative; display: inline-block; width: 52px; height: 28px; border-bottom: none; padding: 0; margin: 0; cursor: pointer; flex-shrink: 0;">
-            <input type="checkbox" id="modeSwitchInput" class="mode-switch-input" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; z-index: 2;">
-            <span class="mode-switch-track" style="position: absolute; top: 0; left: 0; width: 52px; height: 28px; box-sizing: border-box; pointer-events: none;">
-              <span class="mode-switch-thumb" style="position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: #ffffff; border-radius: 50%; transition: transform 0.25s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.4);"></span>
-            </span>
-          </label>
-          <span id="modeSwitchRootLabel" style="font-size: 13px; color: #111; font-weight: 600;">Root Mode</span>
-        </div>
-      </div>
-
       <div class="settings-divider"></div>
       <button id="resetAllSettingsBtn" title="Reset all settings to default" style="padding: 10px; border-radius: 6px; border: none; background: linear-gradient(90deg, #ffd600, #9c27b0, #ffd600); background-size: 200% 200%; color: white; font-weight: 700; cursor: pointer; transition: background 0.3s ease, transform 0.2s ease; width: 100%; margin-top: 0;">
         Reset All Settings to Default
       </button>
     </div>
 
-    <div class="settings-section" data-section-content="appearance" style="display: none;">
-      <div>Appearance</div>
-      <label><span>Choose a chrome color</span></label>
+    <div class="settings-section" data-section-content="theme" style="display: none;">
+      <div class="settings-section-title">Theme</div>
+      <label><span>Choose a shell theme color</span></label>
       <div class="appearance-swatches" aria-label="Appearance colors">
         <button type="button" data-color="#000000" aria-label="Black" title="Black"></button>
         <button type="button" class="light-swatch" data-color="#f1f3f5" aria-label="Light gray" title="Light gray"></button>
@@ -542,8 +911,16 @@
       </div>
     </div>
 
+    <div class="settings-section" data-section-content="shortcuts" style="display: none;">
+      <div class="settings-section-title">Keyboard Shortcuts</div>
+      <p class="settings-description">Press Alt + ? to open this shortcuts page.</p>
+      <div class="keyboard-shortcuts-list">
+        <label><span>Open Shortcuts</span><kbd>Alt + ?</kbd></label>
+      </div>
+    </div>
+
     <div class="settings-section" data-section-content="sidebar-settings" style="display: none;">
-      <div>Sidebar Settings</div>
+      <div class="settings-section-title">Sidebar Settings</div>
       <label for="sidebarPositionInput">
         <span>Place sidebar on the right</span>
         <input type="checkbox" id="sidebarPositionInput">
@@ -555,7 +932,7 @@
     </div>
 
     <div class="settings-section" data-section-content="screen-cloaking" style="display: none;">
-      <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #111;">Screen Cloaking</div>
+      <div class="settings-section-title">Screen Cloaking</div>
       <div class="screen-cloaking-actions">
         <button type="button" class="screen-cloaking-start">Start Screen Share</button>
         <button type="button" class="screen-cloaking-stop" disabled>Stop Screen Share</button>
@@ -569,6 +946,7 @@
         <input type="text" id="screenCloakingShortcut" class="screen-cloaking-shortcut" value="`" readonly>
       </label>
     </div>
+    </main>
   </div>
 
   <script>
@@ -710,6 +1088,13 @@
 
     document.addEventListener('keydown', event => {
       if (event.target.closest?.('.screen-cloaking-shortcut')) return
+      if (event.altKey && !event.ctrlKey && !event.metaKey &&
+        ((event.key === '?' && event.shiftKey) || (event.key === '/' && !event.shiftKey))) {
+        event.preventDefault()
+        switchToSettingsTab()
+        currentSettingsPanel?.querySelector('.settings-pill[data-section="shortcuts"]')?.click()
+        return
+      }
       if (event.key === getScreenCloakingShortcut()) {
         event.preventDefault()
         toggleScreenCloakingVideo()
@@ -1066,15 +1451,176 @@
       }
       syncScreenCloakingButtons()
 
-      panel.querySelectorAll('.settings-pill').forEach(pill => {
-        pill.addEventListener('click', () => {
-          const section = pill.getAttribute('data-section')
-          panel.querySelectorAll('.settings-pill').forEach(item => item.classList.toggle('active', item === pill))
-          panel.querySelectorAll('[data-section-content]').forEach(content => {
-            content.style.display = content.getAttribute('data-section-content') === section ? 'block' : 'none'
+      const settingsPills = panel.querySelectorAll('.settings-pill')
+      const sectionContents = panel.querySelectorAll('[data-section-content]')
+      const categoryButtons = panel.querySelectorAll('.settings-category-button')
+      const settingsGroups = panel.querySelectorAll('.settings-nav-group')
+      const settingsSearchInput = panel.querySelector('.settings-search-input')
+      const settingsSearchResults = panel.querySelector('.settings-search-results')
+
+      function showCategory(category) {
+        settingsGroups.forEach(group => {
+          const activeGroup = group.dataset.settingsGroup === category
+          group.classList.toggle('expanded', activeGroup)
+          group.querySelectorAll('.settings-pill').forEach(pill => {
+            pill.hidden = !activeGroup
+            pill.classList.remove('active')
+            pill.removeAttribute('aria-current')
           })
         })
+        categoryButtons.forEach(button => {
+          const active = button.dataset.category === category
+          button.classList.toggle('active', active)
+          button.setAttribute('aria-expanded', String(active))
+        })
+        sectionContents.forEach(content => {
+          content.style.display = content.dataset.sectionContent === `category-${category}` ? 'block' : 'none'
+        })
+        panel.querySelector('.settings-content').scrollTop = 0
+      }
+
+      function showSection(section, target = null) {
+        const navigationItem = [...settingsPills].find(pill => pill.dataset.section === section)
+        if (!navigationItem) return
+        const activeGroup = navigationItem.closest('.settings-nav-group')
+        settingsGroups.forEach(group => {
+          const active = group === activeGroup
+          group.classList.toggle('expanded', active)
+          group.querySelectorAll('.settings-pill').forEach(pill => {
+            pill.hidden = !active
+            pill.classList.toggle('active', pill === navigationItem)
+            if (pill === navigationItem) pill.setAttribute('aria-current', 'page')
+            else pill.removeAttribute('aria-current')
+          })
+        })
+        categoryButtons.forEach(button => {
+          const active = button.closest('.settings-nav-group') === activeGroup
+          button.classList.toggle('active', active)
+          button.setAttribute('aria-expanded', String(active))
+        })
+        sectionContents.forEach(content => {
+          content.style.display = content.dataset.sectionContent === section ? 'block' : 'none'
+        })
+        panel.querySelector('.settings-content').scrollTop = 0
+        if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+
+      function clearSettingsSearch() {
+        if (!settingsSearchInput || !settingsSearchResults) return
+        settingsSearchInput.value = ''
+        settingsSearchResults.replaceChildren()
+        settingsSearchResults.hidden = true
+      }
+
+      categoryButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          showCategory(button.dataset.category)
+          clearSettingsSearch()
+        })
       })
+
+      settingsPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          showSection(pill.dataset.section)
+          clearSettingsSearch()
+        })
+      })
+      panel.querySelectorAll('[data-open-section]').forEach(card => {
+        card.addEventListener('click', () => showSection(card.dataset.openSection))
+      })
+
+      if (settingsSearchInput) {
+        settingsSearchInput.addEventListener('input', () => {
+          const query = settingsSearchInput.value.trim().toLowerCase()
+          settingsSearchResults.replaceChildren()
+          settingsSearchResults.hidden = !query
+          if (!query) return
+
+          const addedResults = new Set()
+          const addResult = (title, subtitle, destination, target = null) => {
+            const key = `${destination}|${title}`
+            if (addedResults.has(key)) return
+            addedResults.add(key)
+            const result = document.createElement('button')
+            result.type = 'button'
+            result.className = 'settings-search-result'
+            const resultTitle = document.createElement('span')
+            resultTitle.textContent = title
+            const resultSubtitle = document.createElement('small')
+            resultSubtitle.textContent = subtitle
+            result.append(resultTitle, resultSubtitle)
+            result.addEventListener('click', () => {
+              if (destination.startsWith('category-')) {
+                showCategory(destination.slice('category-'.length))
+                if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+              } else {
+                showSection(destination, target)
+              }
+              clearSettingsSearch()
+            })
+            settingsSearchResults.appendChild(result)
+          }
+
+          categoryButtons.forEach(button => {
+            if (button.textContent.toLowerCase().includes(query)) {
+              addResult(button.textContent.trim(), 'Category', `category-${button.dataset.category}`)
+            }
+          })
+          settingsPills.forEach(pill => {
+            const searchText = `${pill.textContent} ${pill.dataset.search || ''}`.toLowerCase()
+            if (searchText.includes(query)) {
+              addResult(pill.textContent.trim(),
+                pill.closest('.settings-nav-group').querySelector('.settings-category-button').textContent.trim(),
+                pill.dataset.section)
+            }
+          })
+          panel.querySelectorAll('.settings-category-switcher').forEach(switcher => {
+            if (switcher.dataset.search.includes(query)) {
+              addResult('Root/OS Switcher', 'Main Settings', 'category-main', switcher)
+            }
+          })
+          panel.querySelectorAll('.settings-content label:not(.settings-search)').forEach(label => {
+            if (label.closest('.mode-switch-toggle')) return
+            const container = label.closest('[data-section-content]')
+            if (!container) return
+            const control = label.querySelector('input:not(.mode-switch-input), select, textarea, button')
+            const controlText = control
+              ? [control.getAttribute('placeholder'), control.getAttribute('aria-label'), control.id,
+                ...Array.from(control.options || [], option => option.textContent)].filter(Boolean).join(' ')
+              : ''
+            const title = label.textContent.trim().replace(/\s+/g, ' ')
+            if (`${title} ${controlText}`.toLowerCase().includes(query)) {
+              const sectionTitle = container.querySelector('.settings-section-title, h1')?.textContent.trim() ||
+                container.dataset.sectionContent
+              addResult(title || sectionTitle, sectionTitle, container.dataset.sectionContent, label)
+            }
+          })
+          panel.querySelectorAll('.settings-section button').forEach(button => {
+            const container = button.closest('[data-section-content]')
+            if (!container) return
+            const title = (button.textContent || button.getAttribute('aria-label') ||
+              button.getAttribute('title') || '').trim().replace(/\s+/g, ' ')
+            if (!title.toLowerCase().includes(query)) return
+            const sectionTitle = container.querySelector('.settings-section-title, h1')?.textContent.trim() ||
+              container.dataset.sectionContent
+            addResult(title, sectionTitle, container.dataset.sectionContent, button)
+          })
+          if (!settingsSearchResults.childElementCount) {
+            const emptyState = document.createElement('small')
+            emptyState.className = 'settings-search-empty'
+            emptyState.textContent = 'No settings found.'
+            settingsSearchResults.appendChild(emptyState)
+          }
+        })
+        settingsSearchInput.addEventListener('keydown', event => {
+          if (event.key !== 'Enter') return
+          const firstResult = settingsSearchResults.querySelector('.settings-search-result')
+          if (firstResult) {
+            event.preventDefault()
+            firstResult.click()
+          }
+        })
+      }
 
       if (pSelect) pSelect.addEventListener('change', () => saveAllSettings(panel))
       if (wispInput) wispInput.addEventListener('input', () => saveAllSettings(panel))
@@ -1128,6 +1674,7 @@
 
       const settingsContent = settingsTemplate.cloneNode(true)
       settingsContent.id = 'settingsPanelContent'
+      settingsContent.classList.add('settings-layout')
       settingsContent.style.display = 'block'
       panel.appendChild(settingsContent)
 

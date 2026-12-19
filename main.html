@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="/assets/main/style.css?v=21">
+<link rel="stylesheet" href="/assets/main/style.css?v=26">
 <link rel="stylesheet" href="/assets/main/custom-cursor.css?v=1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NebuliOS</title>
@@ -213,17 +213,123 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
 <div id="taskbarCollapsedHint"></div>
 
 <div id="settingsTemplate" style="display: none;">
-  <div id="settingsPills" style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.15);">
-    <button class="settings-pill active" data-section="main">Main Settings</button>
-    <button class="settings-pill" data-section="cursor">Cursor Settings</button>
-    <button class="settings-pill" data-section="background">Background Settings</button>
-    <button class="settings-pill" data-section="taskbar">Taskbar Settings</button>
-    <button class="settings-pill" data-section="custom">Custom Apps</button>
-    <button class="settings-pill" data-section="screen-cloaking">Screen Cloaking</button>
-  </div>
+  <aside class="settings-sidebar">
+    <div class="settings-sidebar-title">Settings</div>
+    <label class="settings-search">
+      <span class="settings-visually-hidden">Search settings</span>
+      <input type="search" class="settings-search-input" placeholder="Find a setting" autocomplete="off">
+    </label>
+    <div class="settings-search-results" hidden></div>
+    <nav id="settingsPills" aria-label="Settings categories">
+      <div class="settings-nav-group" data-settings-group="main">
+        <button type="button" class="settings-category-button active" data-category="main" aria-expanded="false"><img src="/assets/img/settings/main.svg" alt="">Main Settings</button>
+        <button class="settings-pill" data-section="proxy" data-search="proxy type wisp bare server" hidden><img src="/assets/img/settings/px.svg" alt="">Proxy Settings</button>
+        <button class="settings-pill" data-section="shortcuts" data-search="shortcuts keyboard keys" hidden><img src="/assets/img/settings/shortcuts.svg" alt="">Shortcuts</button>
+      </div>
+      <div class="settings-nav-group" data-settings-group="desktop">
+        <button type="button" class="settings-category-button" data-category="desktop" aria-expanded="false"><img src="/assets/img/settings/desktop.svg" alt="">Desktop</button>
+        <button class="settings-pill" data-section="home-status" data-search="home status display text time battery" hidden><img src="/assets/img/settings/status.svg" alt="">Home Status Display</button>
+        <button class="settings-pill" data-section="background" data-search="background image video color" hidden><img src="/assets/img/settings/background.svg" alt="">Background Settings</button>
+      </div>
+      <div class="settings-nav-group" data-settings-group="appearance">
+        <button type="button" class="settings-category-button" data-category="appearance" aria-expanded="false"><img src="/assets/img/settings/appearance.svg" alt="">Appearance</button>
+        <button class="settings-pill" data-section="cursor" data-search="cursor settings size color image" hidden><img src="/assets/img/settings/cursor.svg" alt="">Cursor Settings</button>
+        <button class="settings-pill" data-section="taskbar" data-search="taskbar settings position color collapse" hidden><img src="/assets/img/settings/taskbar.svg" alt="">Taskbar Settings</button>
+        <button class="settings-pill" data-section="custom" data-search="custom apps add application" hidden><img src="/assets/img/settings/apps.svg" alt="">Custom Apps</button>
+      </div>
+      <div class="settings-nav-group" data-settings-group="privacy">
+        <button type="button" class="settings-category-button" data-category="privacy" aria-expanded="false"><img src="/assets/img/settings/privacy.svg" alt="">Privacy</button>
+        <button class="settings-pill" data-section="screen-cloaking" data-search="screen cloaking privacy share display" hidden><img src="/assets/img/settings/cloak.svg" alt="">Screen Cloaking</button>
+      </div>
+    </nav>
+  </aside>
+  <main class="settings-content">
+
+  <section class="settings-category-page" data-section-content="category-home" style="display: none;">
+    <h1 class="settings-section-title">Settings</h1>
+  </section>
+
+  <section class="settings-category-page" data-section-content="category-main">
+    <h1 class="settings-section-title">Main Settings</h1>
+    <div class="settings-card-grid">
+      <button type="button" class="settings-card" data-open-section="proxy">
+        <img src="/assets/img/settings/px.svg" alt="">
+        <span><strong>Proxy Settings</strong><small>Choose the proxy type and configure Wisp and Bare servers.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="settings-card" data-open-section="shortcuts">
+        <img src="/assets/img/settings/shortcuts.svg" alt="">
+        <span><strong>Shortcuts</strong><small>View and customize keyboard shortcuts.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+    <section class="settings-category-switcher" data-search="root os mode switcher">
+      <h2>Root/OS Switcher</h2>
+      <p class="settings-description">Switch between Nebuli OS mode and Root mode.</p>
+      <div class="settings-mode-switch">
+        <span id="modeSwitchOsLabel">OS Mode</span>
+        <label class="mode-switch-toggle">
+          <input type="checkbox" id="modeSwitchInput" class="mode-switch-input">
+          <span class="mode-switch-track"><span class="mode-switch-thumb"></span></span>
+        </label>
+        <span id="modeSwitchRootLabel">Root Mode</span>
+      </div>
+    </section>
+    <button id="resetAllSettingsBtn" title="Reset all settings to default">
+      Reset All Settings to Default
+    </button>
+  </section>
+
+  <section class="settings-category-page" data-section-content="category-desktop" style="display: none;">
+    <h1 class="settings-section-title">Desktop</h1>
+    <div class="settings-card-grid">
+      <button type="button" class="settings-card" data-open-section="home-status">
+        <img src="/assets/img/settings/status.svg" alt="">
+        <span><strong>Home Status Display (Pro)</strong><small>Choose which status details appear on the home screen.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="settings-card" data-open-section="background">
+        <img src="/assets/img/settings/background.svg" alt="">
+        <span><strong>Background Settings</strong><small>Set a color, animation, or custom background.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-category-page" data-section-content="category-appearance" style="display: none;">
+    <h1 class="settings-section-title">Appearance</h1>
+    <div class="settings-card-grid">
+      <button type="button" class="settings-card" data-open-section="cursor">
+        <img src="/assets/img/settings/cursor.svg" alt="">
+        <span><strong>Cursor Settings</strong><small>Customize the pointer style, size, and color.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="settings-card" data-open-section="taskbar">
+        <img src="/assets/img/settings/taskbar.svg" alt="">
+        <span><strong>Taskbar Settings</strong><small>Change taskbar appearance, position, and behavior.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="settings-card" data-open-section="custom">
+        <img src="/assets/img/settings/apps.svg" alt="">
+        <span><strong>Custom Apps</strong><small>Add and manage custom applications.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-category-page" data-section-content="category-privacy" style="display: none;">
+    <h1 class="settings-section-title">Privacy</h1>
+    <div class="settings-card-grid">
+      <button type="button" class="settings-card" data-open-section="screen-cloaking">
+        <img src="/assets/img/settings/cloak.svg" alt="">
+        <span><strong>Screen Cloaking</strong><small>Configure screen sharing and display cloaking.</small></span>
+        <span class="settings-card-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </section>
 
   <div class="settings-section" data-section-content="cursor" style="display: none;">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Cursor Settings</div>
+    <div class="settings-section-title">Cursor Settings</div>
     <label for="customCursorEnabled">
       <span>Enable custom cursor</span>
       <input type="checkbox" id="customCursorEnabled">
@@ -272,34 +378,16 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
     <p class="custom-cursor-help">Custom images are stored in this browser. Use images up to 256 KB. On touch devices the system cursor is preserved.</p>
   </div>
 
-  <div class="settings-section" data-section-content="main">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Main Settings</div>
+  <div class="settings-section" data-section-content="proxy" style="display: none;">
+    <div class="settings-section-title">Proxy Settings</div>
 
     <label for="pSelect" class="notranslate">
-      Select &#x0420;&#x0433;&#x043e;&#x0445;&#x0443;:
+      <span>Proxy Type:</span>
       <select id="pSelect" aria-describedby="pDesc">
         <option value="light" class="notranslate">&#x0055;&#x04cf;&#x0074;&#x0433;&#x0430;&#x03bd;&#x0456;&#x043e;&#x04cf;&#x0435;&#x0074;</option>
         <option value="sonic" class="notranslate">&#x0405;&#x0441;&#x0433;&#x0430;&#x006d;&#x0458;&#x0435;&#x0074;</option>
       </select>
     </label>
-
-    <details class="home-status-dropdown">
-      <summary>Home Status Display (Pro)</summary>
-      <div class="home-status-options">
-        <label>
-          <span>Show NebuliOS text</span>
-          <input type="checkbox" class="home-status-visibility" data-home-status="text" disabled>
-        </label>
-        <label>
-          <span>Show time</span>
-          <input type="checkbox" class="home-status-visibility" data-home-status="time" disabled>
-        </label>
-        <label>
-          <span>Show battery</span>
-          <input type="checkbox" class="home-status-visibility" data-home-status="battery" disabled>
-        </label>
-      </div>
-    </details>
 
     <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15);">
       <label for="wispInput" style="border-bottom: none; flex-direction: column;">
@@ -315,22 +403,19 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
       </label>
     </div>
 
-    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15);">
-      <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0;">
-        <span id="modeSwitchOsLabel" style="font-size: 13px; color: #ffffff; font-weight: 600;">OS Mode</span>
-        <label class="mode-switch-toggle" style="position: relative; display: inline-block; width: 52px; height: 28px; border-bottom: none; padding: 0; margin: 0; cursor: pointer; flex-shrink: 0;">
-          <input type="checkbox" id="modeSwitchInput" class="mode-switch-input" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; z-index: 2;">
-          <span class="mode-switch-track" style="position: absolute; top: 0; left: 0; width: 52px; height: 28px; box-sizing: border-box; pointer-events: none;">
-            <span class="mode-switch-thumb" style="position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: #ffffff; border-radius: 50%; transition: transform 0.25s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.4);"></span>
-          </span>
-        </label>
-        <span id="modeSwitchRootLabel" style="font-size: 13px; color: #ffffff; font-weight: 600;">Root Mode</span>
-      </div>
+  </div>
+
+  <div class="settings-section" data-section-content="home-status" style="display: none;">
+    <div class="settings-section-title">Home Status Display</div>
+    <div class="home-status-options">
+      <label><span>Show NebuliOS text</span><input type="checkbox" class="home-status-visibility" data-home-status="text" disabled></label>
+      <label><span>Show time</span><input type="checkbox" class="home-status-visibility" data-home-status="time" disabled></label>
+      <label><span>Show battery</span><input type="checkbox" class="home-status-visibility" data-home-status="battery" disabled></label>
     </div>
   </div>
 
   <div class="settings-section" data-section-content="background" style="display: none;">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Background Settings</div>
+    <div class="settings-section-title">Background Settings</div>
 
     <label for="backgroundTypeSelect">
       <span>Background:</span>
@@ -366,7 +451,7 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </div>
 
   <div class="settings-section" data-section-content="taskbar" style="display: none;">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Taskbar Settings</div>
+    <div class="settings-section-title">Taskbar Settings</div>
 
     <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-bottom: 10px;">
       <label for="appearanceTypeSelect" style="border-bottom: none;">
@@ -433,7 +518,7 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </div>
 
   <div class="settings-section" data-section-content="custom" style="display: none;">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Custom Apps</div>
+    <div class="settings-section-title">Custom Apps</div>
 
     <div id="customAppsList" style="margin-bottom: 12px;"></div>
 
@@ -461,7 +546,7 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
   </div>
 
   <div class="settings-section" data-section-content="screen-cloaking" style="display: none;">
-    <div style="font-weight:bold; margin-bottom: 8px; font-size: 20px; color: #ffffff;">Screen Cloaking</div>
+    <div class="settings-section-title">Screen Cloaking</div>
 
     <div class="screen-cloaking-actions">
       <button type="button" class="screen-cloaking-start">Start Screen Share</button>
@@ -479,13 +564,38 @@ if (sessionStorage.getItem('nebuli-mode-switch') === '1') {
     </label>
   </div>
 
-  <button id="resetAllSettingsBtn" title="Reset all settings to default">
-      Reset All Settings to Default
-  </button>
+  <div class="settings-section" data-section-content="shortcuts" style="display: none;">
+    <div class="settings-section-title">Keyboard Shortcuts</div>
+    <p class="keyboard-shortcuts-help">Select a shortcut and press the key or key combination you want to use. Press Escape to cancel.</p>
+    <div class="keyboard-shortcuts-list">
+      <label>
+        <span>Open Start Menu</span>
+        <button type="button" class="keyboard-shortcut-capture" data-shortcut-action="startMenu">Alt</button>
+      </label>
+      <label>
+        <span>New Tab</span>
+        <button type="button" class="keyboard-shortcut-capture" data-shortcut-action="newTab">Alt + T</button>
+      </label>
+      <label>
+        <span>Close Current Tab</span>
+        <button type="button" class="keyboard-shortcut-capture" data-shortcut-action="closeTab">Alt + W</button>
+      </label>
+      <label>
+        <span>Open New Window</span>
+        <button type="button" class="keyboard-shortcut-capture" data-shortcut-action="newWindow">Alt + N</button>
+      </label>
+      <label>
+        <span>Open Shortcuts</span>
+        <button type="button" class="keyboard-shortcut-capture" data-shortcut-action="shortcuts">Alt + ?</button>
+      </label>
+    </div>
+  </div>
+
+    </main>
 </div>
 
 <script src="/assets/main/custom-cursor.js?v=2"></script>
-<script src="/assets/main/script.js?v=13"></script>
+<script src="/assets/main/script.js?v=16"></script>
 <script src="/assets/main/dynamic-island.js?v=8"></script>
 </body>
 </html>

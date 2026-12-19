@@ -4,6 +4,14 @@ const GAMES_APP_URL = '/games.html?v=9';
 const SCREEN_CLOAKING_FULLSCREEN_KEY = 'nebuli-screen-cloaking-fullscreen';
 const SCREEN_CLOAKING_SHORTCUT_KEY = 'nebuli-screen-cloaking-shortcut';
 const DEFAULT_SCREEN_CLOAKING_SHORTCUT = '`';
+const KEYBOARD_SHORTCUTS_STORAGE_KEY = 'nebuli-keyboard-shortcuts';
+const KEYBOARD_SHORTCUTS = [
+  { id: 'startMenu', label: 'Open Start Menu', defaultBinding: { key: 'Alt', alt: false, ctrl: false, shift: false, meta: false } },
+  { id: 'newTab', label: 'New Tab', defaultBinding: { key: 't', alt: true, ctrl: false, shift: false, meta: false } },
+  { id: 'closeTab', label: 'Close Current Tab', defaultBinding: { key: 'w', alt: true, ctrl: false, shift: false, meta: false } },
+  { id: 'newWindow', label: 'Open New Window', defaultBinding: { key: 'n', alt: true, ctrl: false, shift: false, meta: false } },
+  { id: 'shortcuts', label: 'Open Shortcuts', defaultBinding: { key: '?', alt: true, ctrl: false, shift: true, meta: false } }
+];
 const HIDE_HOME_STATUS_KEY = 'nebuli-hide-home-status';
 const HOME_STATUS_KEYS = {
   text: 'nebuli-home-status-text-visible',
@@ -14,6 +22,66 @@ const PRO_LICENSE_HASHES = new Set([
   'e74aee44047586331774643c0dbe094c95c368cf86c7c8156548e47f90f35ea7',
   'd0ba796d91a49164d7f978328fda75baa61323fa9e0f814f5407f9046d2ac011'
 ]);
+
+let activeShortcutCapture = null;
+
+function getKeyboardShortcutBindings() {
+  const bindings = Object.fromEntries(KEYBOARD_SHORTCUTS.map(shortcut => [shortcut.id, shortcut.defaultBinding]));
+  const storedBindings = localStorage.getItem(KEYBOARD_SHORTCUTS_STORAGE_KEY);
+  if (!storedBindings) return bindings;
+
+  try {
+    const parsedBindings = JSON.parse(storedBindings);
+    KEYBOARD_SHORTCUTS.forEach(shortcut => {
+      const binding = parsedBindings[shortcut.id];
+      if (binding && typeof binding.key === 'string' && binding.key &&
+        ['alt', 'ctrl', 'shift', 'meta'].every(modifier => typeof binding[modifier] === 'boolean')) {
+        bindings[shortcut.id] = binding;
+      }
+    });
+  } catch (error) {
+    console.error('Could not read saved keyboard shortcuts:', error);
+  }
+  return bindings;
+}
+
+function formatKeyboardShortcut(binding) {
+  if (binding.key === 'Alt' && !binding.alt && !binding.ctrl && !binding.shift && !binding.meta) return 'Alt';
+  const modifiers = [];
+  if (binding.ctrl) modifiers.push('Ctrl');
+  if (binding.alt) modifiers.push('Alt');
+  if (binding.shift && binding.key !== '?') modifiers.push('Shift');
+  if (binding.meta) modifiers.push('Meta');
+  const key = binding.key === ' ' ? 'Space' : binding.key.length === 1 ? binding.key.toUpperCase() : binding.key;
+  return [...modifiers, key].join(' + ');
+}
+
+function updateKeyboardShortcutLabels() {
+  const bindings = getKeyboardShortcutBindings();
+  document.querySelectorAll('.keyboard-shortcut-capture').forEach(button => {
+    const binding = bindings[button.dataset.shortcutAction];
+    if (binding && button !== activeShortcutCapture?.button) {
+      button.textContent = formatKeyboardShortcut(binding);
+    }
+  });
+}
+
+function saveKeyboardShortcutBinding(action, binding) {
+  const bindings = getKeyboardShortcutBindings();
+  if (!bindings[action]) return;
+  bindings[action] = binding;
+  localStorage.setItem(KEYBOARD_SHORTCUTS_STORAGE_KEY, JSON.stringify(bindings));
+  updateKeyboardShortcutLabels();
+}
+
+function isKeyboardShortcutMatch(event, binding) {
+  const keyMatches = event.key.toLowerCase() === binding.key.toLowerCase() ||
+    (binding.key === '?' && event.key === '/');
+  const shiftMatches = event.shiftKey === binding.shift ||
+    (binding.key === '?' && event.key === '/' && !event.shiftKey);
+  return keyMatches && event.altKey === binding.alt && event.ctrlKey === binding.ctrl &&
+    shiftMatches && event.metaKey === binding.meta;
+}
 
 let nebuliProActive = false;
 
@@ -160,6 +228,7 @@ window.nebuliScreenCloaking = {
 };
 
 document.addEventListener('keydown', event => {
+  if (activeShortcutCapture) return;
   if (event.target.closest?.('.screen-cloaking-shortcut')) return;
   if (event.key === getScreenCloakingShortcut()) {
     event.preventDefault();
@@ -948,6 +1017,7 @@ function createSettingsAppWindow(title, showUrl, iconUrl) {
 
   const settingsContent = settingsTemplate.cloneNode(true);
   settingsContent.removeAttribute('id');
+  settingsContent.classList.add('settings-layout');
   settingsContent.style.display = 'block';
   settingsPage.appendChild(settingsContent);
   settingsView.appendChild(settingsPage);
@@ -1714,6 +1784,7 @@ function addTab(url, title = 'New Tab', showUrl = null, iconUrl = null) {
 
     const settingsContent = settingsTemplate.cloneNode(true);
     settingsContent.id = 'settingsPanelContent' + id;
+    settingsContent.classList.add('settings-layout');
     settingsContent.style.display = 'block';
     panel.appendChild(settingsContent);
 
@@ -3200,6 +3271,7 @@ function setupSettingsBindings(panel) {
   const screenCloakingStop = panel.querySelector('.screen-cloaking-stop');
   const screenCloakingFullscreen = panel.querySelector('.screen-cloaking-fullscreen');
   const screenCloakingShortcut = panel.querySelector('.screen-cloaking-shortcut');
+  const keyboardShortcutButtons = panel.querySelectorAll('.keyboard-shortcut-capture');
   const customCursorEnabled = panel.querySelector('#customCursorEnabled');
   const customCursorPreset = panel.querySelector('#customCursorPreset');
   const customCursorSize = panel.querySelector('#customCursorSize');
@@ -3289,6 +3361,22 @@ function setupSettingsBindings(panel) {
     });
     screenCloakingShortcut.addEventListener('click', () => screenCloakingShortcut.select());
   }
+  keyboardShortcutButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      altUsedWithAnotherKey = false;
+      if (activeShortcutCapture) {
+        activeShortcutCapture = null;
+        updateKeyboardShortcutLabels();
+      }
+      activeShortcutCapture = {
+        button,
+        action: button.dataset.shortcutAction
+      };
+      button.textContent = 'Press a key combination…';
+      button.focus();
+    });
+  });
+  updateKeyboardShortcutLabels();
   panel.querySelectorAll('.home-status-visibility').forEach(checkbox => {
     checkbox.addEventListener('change', () => {
       if (!nebuliProActive) {
@@ -3418,6 +3506,7 @@ function setupSettingsBindings(panel) {
       localStorage.removeItem('bare');
       localStorage.removeItem(SCREEN_CLOAKING_FULLSCREEN_KEY);
       localStorage.removeItem(SCREEN_CLOAKING_SHORTCUT_KEY);
+      localStorage.removeItem(KEYBOARD_SHORTCUTS_STORAGE_KEY);
       Object.values(CUSTOM_CURSOR_KEYS).forEach(key => localStorage.removeItem(key));
       localStorage.removeItem(HIDE_HOME_STATUS_KEY);
       Object.values(HOME_STATUS_KEYS).forEach(key => localStorage.removeItem(key));
@@ -3431,6 +3520,7 @@ function setupSettingsBindings(panel) {
       applyBackgroundSettings();
       refreshBackgroundControls();
       loadAllSettings(panel);
+      updateKeyboardShortcutLabels();
       applyHomeStatusVisibility();
       saveAllSettings(panel);
       syncScreenCloakingButtons();
@@ -3439,21 +3529,174 @@ function setupSettingsBindings(panel) {
 
   const settingsPills = panel.querySelectorAll('.settings-pill');
   const sectionContents = panel.querySelectorAll('[data-section-content]');
+  const categoryButtons = panel.querySelectorAll('.settings-category-button');
+  const settingsGroups = panel.querySelectorAll('.settings-nav-group');
+  const settingsSearchInput = panel.querySelector('.settings-search-input');
+  const settingsSearchResults = panel.querySelector('.settings-search-results');
+
+  function showCategory(category) {
+    settingsGroups.forEach(group => {
+      const activeGroup = group.dataset.settingsGroup === category;
+      group.classList.toggle('expanded', activeGroup);
+      group.querySelectorAll('.settings-pill').forEach(pill => {
+        pill.hidden = !activeGroup;
+        pill.classList.remove('active');
+        pill.removeAttribute('aria-current');
+      });
+    });
+    categoryButtons.forEach(button => {
+      const active = button.dataset.category === category;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-expanded', String(active));
+    });
+    sectionContents.forEach(content => {
+      content.style.display = content.dataset.sectionContent === `category-${category}` ? 'block' : 'none';
+    });
+    panel.querySelector('.settings-content').scrollTop = 0;
+  }
+
+  function showSection(section, target = null) {
+    const navigationItem = [...settingsPills].find(pill => pill.dataset.section === section);
+    if (!navigationItem) return;
+    const activeGroup = navigationItem.closest('.settings-nav-group');
+    settingsGroups.forEach(group => {
+      const active = group === activeGroup;
+      group.classList.toggle('expanded', active);
+      group.querySelectorAll('.settings-pill').forEach(pill => {
+        pill.hidden = !active;
+        pill.classList.toggle('active', pill === navigationItem);
+        if (pill === navigationItem) pill.setAttribute('aria-current', 'page');
+        else pill.removeAttribute('aria-current');
+      });
+    });
+    categoryButtons.forEach(button => {
+      const active = button.closest('.settings-nav-group') === activeGroup;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-expanded', String(active));
+    });
+    sectionContents.forEach(content => {
+      content.style.display = content.dataset.sectionContent === section ? 'block' : 'none';
+    });
+    panel.querySelector('.settings-content').scrollTop = 0;
+    if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function clearSettingsSearch() {
+    if (!settingsSearchInput || !settingsSearchResults) return;
+    settingsSearchInput.value = '';
+    settingsSearchResults.replaceChildren();
+    settingsSearchResults.hidden = true;
+  }
+
+  categoryButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      showCategory(button.dataset.category);
+      clearSettingsSearch();
+    });
+  });
 
   settingsPills.forEach(pill => {
     pill.addEventListener('click', () => {
-      const section = pill.getAttribute('data-section');
-      
-      settingsPills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      
-      sectionContents.forEach(content => content.style.display = 'none');
-      const activeContent = panel.querySelector(`[data-section-content="${section}"]`);
-      if (activeContent) {
-        activeContent.style.display = 'block';
-      }
+      showSection(pill.dataset.section);
+      clearSettingsSearch();
     });
   });
+
+  panel.querySelectorAll('[data-open-section]').forEach(card => {
+    card.addEventListener('click', () => showSection(card.dataset.openSection));
+  });
+
+  if (settingsSearchInput) {
+    settingsSearchInput.addEventListener('input', () => {
+      const query = settingsSearchInput.value.trim().toLowerCase();
+      settingsSearchResults.replaceChildren();
+      settingsSearchResults.hidden = !query;
+      if (!query) return;
+
+      const addedResults = new Set();
+      const addResult = (title, subtitle, destination, target = null) => {
+        const key = `${destination}|${title}`;
+        if (addedResults.has(key)) return;
+        addedResults.add(key);
+        const result = document.createElement('button');
+        result.type = 'button';
+        result.className = 'settings-search-result';
+        const resultTitle = document.createElement('span');
+        resultTitle.textContent = title;
+        const resultSubtitle = document.createElement('small');
+        resultSubtitle.textContent = subtitle;
+        result.append(resultTitle, resultSubtitle);
+        result.addEventListener('click', () => {
+          if (destination.startsWith('category-')) {
+            showCategory(destination.slice('category-'.length));
+            if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } else {
+            showSection(destination, target);
+          }
+          clearSettingsSearch();
+        });
+        settingsSearchResults.appendChild(result);
+      };
+
+      categoryButtons.forEach(button => {
+        if (button.textContent.toLowerCase().includes(query)) {
+          addResult(button.textContent.trim(), 'Category', `category-${button.dataset.category}`);
+        }
+      });
+      settingsPills.forEach(pill => {
+        const searchText = `${pill.textContent} ${pill.dataset.search || ''}`.toLowerCase();
+        if (searchText.includes(query)) {
+          addResult(pill.textContent.trim(), pill.closest('.settings-nav-group')
+            .querySelector('.settings-category-button').textContent.trim(), pill.dataset.section);
+        }
+      });
+      panel.querySelectorAll('.settings-category-switcher').forEach(switcher => {
+        if (switcher.dataset.search.includes(query)) {
+          addResult('Root/OS Switcher', 'Main Settings', 'category-main', switcher);
+        }
+      });
+      panel.querySelectorAll('.settings-content label:not(.settings-search)').forEach(label => {
+        if (label.closest('.mode-switch-toggle')) return;
+        const container = label.closest('[data-section-content]');
+        if (!container) return;
+        const control = label.querySelector('input:not(.mode-switch-input), select, textarea, button');
+        const controlText = control
+          ? [control.getAttribute('placeholder'), control.getAttribute('aria-label'), control.id,
+            ...Array.from(control.options || [], option => option.textContent)].filter(Boolean).join(' ')
+          : '';
+        const title = label.textContent.trim().replace(/\s+/g, ' ');
+        if (`${title} ${controlText}`.toLowerCase().includes(query)) {
+          const sectionTitle = container.querySelector('.settings-section-title, h1')?.textContent.trim() ||
+            container.dataset.sectionContent;
+          addResult(title || sectionTitle, sectionTitle, container.dataset.sectionContent, label);
+        }
+      });
+      panel.querySelectorAll('.settings-section button').forEach(button => {
+        const container = button.closest('[data-section-content]');
+        if (!container) return;
+        const title = (button.textContent || button.getAttribute('aria-label') ||
+          button.getAttribute('title') || '').trim().replace(/\s+/g, ' ');
+        if (!title.toLowerCase().includes(query)) return;
+        const sectionTitle = container.querySelector('.settings-section-title, h1')?.textContent.trim() ||
+          container.dataset.sectionContent;
+        addResult(title, sectionTitle, container.dataset.sectionContent, button);
+      });
+      if (!settingsSearchResults.childElementCount) {
+        const emptyState = document.createElement('small');
+        emptyState.className = 'settings-search-empty';
+        emptyState.textContent = 'No settings found.';
+        settingsSearchResults.appendChild(emptyState);
+      }
+    });
+    settingsSearchInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      const firstResult = settingsSearchResults.querySelector('.settings-search-result');
+      if (firstResult) {
+        event.preventDefault();
+        firstResult.click();
+      }
+    });
+  }
 
   applyTaskbarSettings();
 }
@@ -3497,6 +3740,13 @@ function openSettingsWindow() {
   } else {
     appWindowStates.settings = createSettingsAppWindow('Settings', 'nebuli://settings', iconUrl);
   }
+}
+
+function openShortcutsSettings() {
+  openSettingsWindow();
+  const settingsWindow = appWindows[appWindowStates.settings];
+  const shortcutsPill = settingsWindow?.element.querySelector('.settings-pill[data-section="shortcuts"]');
+  if (shortcutsPill) shortcutsPill.click();
 }
 
 if (taskbarSettingsBtn) {
@@ -3554,148 +3804,6 @@ function initializeDefaults() {
   if (!localStorage.getItem('nebuli-p')) {
     localStorage.setItem('nebuli-p', DEFAULT_p);
   }
-}
-
-function showShortcutsPopup() {
-  const popupContent = document.createElement('div');
-  popupContent.id = 'shortcutsPopupContent';
-  popupContent.style.cssText = `
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    padding: 24px;
-    border-radius: 12px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px rgba(0, 0, 0, 0.7);
-    z-index: 10000;
-    max-width: 420px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-  `;
-  
-  const title = document.createElement('h2');
-  title.textContent = 'Keyboard Shortcuts';
-  title.style.cssText = `
-    margin: 0 0 20px 0;
-    font-size: 22px;
-    color: #fff;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  `;
-  
-  const shortcutsContainer = document.createElement('div');
-  shortcutsContainer.style.cssText = `
-    font-size: 15px;
-    color: rgba(255, 255, 255, 0.8);
-    line-height: 2;
-  `;
-  
-  const shortcuts = [
-    { key: 'Alt', desc: 'Open Start Menu' },
-    { key: 'Alt + T', desc: 'New Tab' },
-    { key: 'Alt + W', desc: 'Close Current Tab' },
-    { key: 'Alt + N', desc: 'Open New Window' },
-    { key: 'Alt + ?', desc: 'Show Shortcuts' }
-  ];
-  shortcuts.forEach(sc => {
-    const shortcutItem = document.createElement('div');
-    shortcutItem.style.cssText = `
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    `;
-    
-    const keySpan = document.createElement('span');
-    keySpan.textContent = sc.key;
-    keySpan.style.cssText = `
-      font-weight: 600;
-      color: #fff;
-      font-family: 'Courier New', monospace;
-    `;
-    
-    const descSpan = document.createElement('span');
-    descSpan.textContent = sc.desc;
-    descSpan.style.cssText = `
-      color: rgba(255, 255, 255, 0.6);
-    `;
-    
-    shortcutItem.appendChild(keySpan);
-    shortcutItem.appendChild(descSpan);
-    shortcutsContainer.appendChild(shortcutItem);
-  });
-  
-const closeBtn = document.createElement('button');
-closeBtn.textContent = 'Close';
-closeBtn.style.cssText = `
-  margin-top: 20px;
-  padding: 10px 16px;
-  border-radius: 6px;
-  border: none;
-  background: linear-gradient(90deg, #ffd600, #9c27b0, #ffd600);
-  background-size: 200% 200%;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-  width: 100%;
-  font-weight: 700;
-  transition: background 0.3s ease, transform 0.2s ease;
-`;
-
-closeBtn.addEventListener('mouseover', () => {
-  closeBtn.style.backgroundPosition = 'right center';
-  closeBtn.style.filter = 'brightness(1.1)';
-  closeBtn.style.transform = 'scale(1.02)';
-});
-
-closeBtn.addEventListener('mouseout', () => {
-  closeBtn.style.backgroundPosition = '';
-  closeBtn.style.filter = '';
-  closeBtn.style.transform = '';
-});
-  
-  popupContent.appendChild(title);
-  popupContent.appendChild(shortcutsContainer);
-  popupContent.appendChild(closeBtn);
-  
-  const overlay = document.createElement('div');
-  overlay.id = 'shortcutsOverlay';
-  overlay.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 9999;
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-  `;
-  
-  const container = document.createElement('div');
-  container.id = 'shortcutsPopupContainer';
-  container.appendChild(overlay);
-  container.appendChild(popupContent);
-  document.body.appendChild(container);
-  
-  const closePopup = () => {
-    container.remove();
-  };
-  
-  closeBtn.addEventListener('click', closePopup);
-  overlay.addEventListener('click', closePopup);
-  
-  const escapeHandler = (e) => {
-    if (e.key === 'Escape') {
-      closePopup();
-      document.removeEventListener('keydown', escapeHandler);
-    }
-  };
-  
-  document.addEventListener('keydown', escapeHandler);
 }
 
 function getLocalStorageSnapshot() {
@@ -3872,60 +3980,103 @@ function showDataPopup() {
 
 let altUsedWithAnotherKey = false;
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Alt') {
-    altUsedWithAnotherKey = false;
-    e.preventDefault();
-    return;
-  }
-  if (e.altKey) {
-    altUsedWithAnotherKey = true;
-  }
-});
-
-document.addEventListener('keyup', (e) => {
-  if (e.key === 'Alt') {
-    e.preventDefault();
-    if (!altUsedWithAnotherKey) {
-      toggleStartMenu();
+function runKeyboardShortcut(action) {
+  if (action === 'startMenu') {
+    toggleStartMenu();
+  } else if (action === 'newTab') {
+    const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
+    addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
+    if (getComputedStyle(wrapper).display === 'none') {
+      wrapper.style.display = 'flex';
+      minimizeBubble.style.display = 'none';
     }
-    altUsedWithAnotherKey = false;
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.altKey) {
-    if (e.key === 't' || e.key === 'T') {
-      e.preventDefault();
+  } else if (action === 'closeTab') {
+    const activeTab = document.querySelector('.tab.active');
+    if (activeTab) closeTab(activeTab.dataset.id);
+  } else if (action === 'newWindow') {
+    if (getComputedStyle(wrapper).display === 'none') {
       const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
       addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
-      const computed = getComputedStyle(wrapper).display;
-      if (computed === 'none') {
-        wrapper.style.display = 'flex';
-        minimizeBubble.style.display = 'none';
-      }
+      wrapper.style.display = 'flex';
+      minimizeBubble.style.display = 'none';
     }
-    else if (e.key === 'w' || e.key === 'W') {
-      e.preventDefault();
-      const activeTab = document.querySelector('.tab.active');
-      if (activeTab) {
-        const id = activeTab.dataset.id;
-        closeTab(id);
-      }
-    }
-    else if (e.key === 'n' || e.key === 'N') {
-      e.preventDefault();
-      const computed = getComputedStyle(wrapper).display;
-      if (computed === 'none') {
-        const iconUrl = TASKBAR_DEFAULT_ICONS.browserBtn.icon;
-        addTab('/search.html', 'New Tab', 'nebuli://search', iconUrl);
-        wrapper.style.display = 'flex';
-        minimizeBubble.style.display = 'none';
-      }
-    }
-    else if (e.key === '/' || e.key === '?') {
-      e.preventDefault();
-      showShortcutsPopup();
-    }
+  } else if (action === 'shortcuts') {
+    openShortcutsSettings();
   }
+}
+
+document.addEventListener('keydown', event => {
+  if (activeShortcutCapture) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.altKey && event.key !== 'Alt') altUsedWithAnotherKey = true;
+    if (event.key === 'Escape') {
+      activeShortcutCapture = null;
+      updateKeyboardShortcutLabels();
+      return;
+    }
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) {
+      activeShortcutCapture.pendingModifier = event.key;
+      return;
+    }
+    const capture = activeShortcutCapture;
+    activeShortcutCapture = null;
+    saveKeyboardShortcutBinding(capture.action, {
+      key: event.key,
+      alt: event.altKey,
+      ctrl: event.ctrlKey,
+      shift: event.shiftKey,
+      meta: event.metaKey
+    });
+    return;
+  }
+
+  const bindings = getKeyboardShortcutBindings();
+  if (event.target.closest?.('.screen-cloaking-shortcut') ||
+    (event.target.closest?.('input, textarea, select, [contenteditable="true"]') &&
+      !isKeyboardShortcutMatch(event, bindings.shortcuts))) return;
+  if (event.key === 'Alt') {
+    altUsedWithAnotherKey = false;
+    event.preventDefault();
+    return;
+  }
+  if (event.altKey) altUsedWithAnotherKey = true;
+
+  KEYBOARD_SHORTCUTS.forEach(shortcut => {
+    if (shortcut.id !== 'startMenu' && isKeyboardShortcutMatch(event, bindings[shortcut.id])) {
+      event.preventDefault();
+      runKeyboardShortcut(shortcut.id);
+    } else if (shortcut.id === 'startMenu' && event.key !== 'Alt' &&
+      isKeyboardShortcutMatch(event, bindings[shortcut.id])) {
+      event.preventDefault();
+      runKeyboardShortcut(shortcut.id);
+    }
+  });
+});
+
+document.addEventListener('keyup', event => {
+  if (activeShortcutCapture && ['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) {
+    event.preventDefault();
+    event.stopPropagation();
+    const capture = activeShortcutCapture;
+    activeShortcutCapture = null;
+    saveKeyboardShortcutBinding(capture.action, {
+      key: capture.pendingModifier || event.key,
+      alt: false,
+      ctrl: false,
+      shift: false,
+      meta: false
+    });
+    return;
+  }
+
+  if (!['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return;
+  if (event.key === 'Alt') event.preventDefault();
+  if (event.key !== 'Alt' || !altUsedWithAnotherKey) {
+    const bindings = getKeyboardShortcutBindings();
+    KEYBOARD_SHORTCUTS.forEach(shortcut => {
+      if (isKeyboardShortcutMatch(event, bindings[shortcut.id])) runKeyboardShortcut(shortcut.id);
+    });
+  }
+  if (event.key === 'Alt') altUsedWithAnotherKey = false;
 });
